@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>내 기록 | 두뇌 놀이터</title>
+  <link rel="stylesheet" href="assets/css/common.css">
+  <style>
+    main { padding-block: 1rem 1.75rem; }
+    h1, h2, h3, p { margin-block: 0 .65rem; }
+    h1 { font-size: clamp(1.75rem, 6vw, 2.5rem); }
+    .panel { padding: clamp(10px, 3vw, 24px); background: var(--sand); border-radius: .85rem; }
+    .toolbar { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+    .toolbar > * { flex: 1; min-width: 120px; }
+    .game-tabs { display: flex; gap: .35rem; flex-wrap: wrap; margin-bottom: 1rem; }
+    .game-tabs button { padding: .35rem .7rem; font-size: .9rem; }
+    .game-tabs button.active { background: var(--teal); color: white; }
+    table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+    th, td { padding: .4rem .5rem; text-align: center; border-bottom: 1px solid var(--sand); }
+    th { background: var(--cream); font-weight: 600; }
+    td { font-variant-numeric: tabular-nums; }
+    .empty { text-align: center; padding: 1.5rem; color: var(--ink); opacity: .6; }
+    .chart { display: grid; gap: .5rem; margin-top: 1rem; }
+    .chart-bar { display: grid; grid-template-columns: 3.5rem 1fr; gap: .5rem; align-items: center; }
+    .chart-bar label { font-size: .85rem; }
+    .chart-bar .track { height: .7rem; background: var(--cream); border-radius: .35rem; overflow: hidden; }
+    .chart-bar .bar { display: block; height: 100%; background: var(--teal); border-radius: .35rem; }
+    .file-area { display: grid; gap: .5rem; margin-top: 1rem; }
+    textarea { width: 100%; min-height: 120px; font-family: inherit; font-size: .9rem; padding: .5rem; border: 1px solid var(--teal); border-radius: .55rem; background: var(--cream); color: var(--ink); }
+    .danger { background: var(--cream); color: #B91C1C; border-color: #B91C1C; }
+    .danger:hover { background: #B91C1C; color: white; }
+    @media (max-width: 600px) {
+      table { table-layout: fixed; overflow-wrap: anywhere; }
+      th, td { padding-inline: .25rem; }
+      th:nth-child(1) { width: 24%; }
+      th:nth-child(2), th:nth-child(3) { width: 18%; }
+      .toolbar > * { flex: none; width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell">
+      <a class="touch-link" href="index.html">두뇌 놀이터</a>
+      <nav class="site-nav" aria-label="사이트 메뉴">
+        <a class="touch-link" href="index.html">홈</a>
+        <a class="touch-link" href="games.html">게임</a>
+        <a class="touch-link" href="tools.html">도구</a>
+        <a class="touch-link" href="records.html" aria-current="page">기록</a>
+      </nav>
+    </div>
+  </header>
+  <main class="shell">
+    <h1>내 기록</h1>
+    <p>게임과 도구의 최근 기록을 확인하고, 데이터를 백업하거나 가져올 수 있어요.</p>
+
+    <section class="panel" aria-label="기록 종류 선택">
+      <div class="game-tabs" id="game-tabs" role="tablist" aria-label="기록 종류"></div>
+    </section>
+
+    <section class="panel" aria-label="기록 표">
+      <div class="toolbar">
+        <select id="level-filter" aria-label="난이도 필터">
+          <option value="">전체 난이도</option>
+        </select>
+        <select id="limit-filter" aria-label="표시 개수">
+          <option value="10" selected>최근 10회</option>
+          <option value="20">최근 20회</option>
+          <option value="50">최근 50회</option>
+          <option value="100">최근 100회</option>
+        </select>
+      </div>
+      <table id="records-table">
+        <thead>
+          <tr>
+            <th scope="col">날짜</th>
+            <th scope="col">난이도</th>
+            <th scope="col">점수</th>
+            <th scope="col">상세 지표</th>
+          </tr>
+        </thead>
+        <tbody id="records-body"></tbody>
+      </table>
+      <p id="records-empty" class="empty" hidden>이 조건에 맞는 기록이 없어요.</p>
+      <div id="chart" class="chart" aria-label="점수 추이" hidden></div>
+    </section>
+
+    <section class="panel" aria-label="데이터 관리" style="margin-top:1rem;">
+      <h2>기록 내보내기 · 가져오기</h2>
+      <p style="font-size:.9rem;opacity:.8;">JSON 파일에는 기록과 숫자-단어 변환기의 매핑·사전이 함께 담겨요.</p>
+      <div class="file-area">
+        <button id="export-btn" class="button primary" type="button">내보내기 (JSON 다운로드)</button>
+        <button id="import-pick" class="button" type="button">가져오기 (파일 선택)</button>
+        <input id="import-file" type="file" accept=".json" hidden>
+        <textarea id="import-text" placeholder="또는 JSON 텍스트를 직접 붙여넣고 [가져오기 실행]을 누르세요." hidden></textarea>
+        <button id="import-run" class="button" type="button" hidden>가져오기 실행</button>
+        <p id="import-result" style="font-size:.9rem;"></p>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="전체 삭제" style="margin-top:1rem;">
+      <h2>전체 기록 삭제</h2>
+      <p style="font-size:.9rem;opacity:.8;">복구할 수 없어요. 신중하게 결정하세요.</p>
+      <button id="clear-btn" class="button danger" type="button">모든 기록 삭제하기</button>
+    </section>
+
+    <section class="panel" style="margin-top:1rem;text-align:center;">
+      <a class="touch-link" href="about.html">이용 안내 · 면책 · 개인정보</a>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="shell">
+      <p>의학적 효과를 보장하지 않는 놀이·기록 도구입니다.</p>
+      <p id="memory-notice" hidden>이 기록과 설정은 창을 닫으면 사라져요.</p>
+      <p>기기를 바꾸면 기록이 이어지지 않아요. <a class="touch-link" href="records.html">기록 내보내기·가져오기</a></p>
+    </div>
+  </footer>
+  <script src="assets/js/storage.js" defer></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      'use strict';
+
+      function showMemoryNotice() {
+        document.getElementById('memory-notice').hidden = !(BP.isMemory || BP.isMnemonicMemory);
+      }
+      window.addEventListener('bp:memory', showMemoryNotice);
+      showMemoryNotice();
+      const GAMES = BP.games;
+
+      const levelLabels = BP.levelLabels;
+
+      function formatScore(game, score) {
+        if (game === "readingdiag" || game === "speedreading") return score + "자/분";
+        if (game === 'schulte' || game === 'schultesplit') return (score / 1000).toFixed(2) + '초';
+        if (game === 'nback') return score.toFixed(1) + '%';
+        if (game === 'stroop' || game === 'flanker') return score.toFixed(1) + '점';
+        if (game === 'memorygrid') return score + '칸';
+        if (game === 'randomdigits') return score + '자리';
+        return score + (game === 'chunking' ? '자' : '점');
+      }
+
+      function formatMetrics(game, metrics) {
+        const number = value => Number.isFinite(value) ? value : '—';
+        if (game === 'readingdiag') {
+          return '읽기 ' + number(metrics.cpm) + '자/분 · 정답 ' + number(metrics.correct) + '/' + number(metrics.total) +
+            ' · 이해도 ' + number(metrics.comprehension) + '% · ' + (metrics.label || '—') +
+            ' (기록 비교용) · 지문 ' + (metrics.passageId || '—') + (metrics.suspicious ? ' · 최고 기록 비교 제외' : '');
+        }
+        if (game === 'speedreading') {
+          return (metrics.mode === 'custom' ? '내 글 · 이해 점검 생략' :
+            '준비 글 · 정답 ' + number(metrics.correct) + '/' + number(metrics.total) + ' · 이해도 ' + number(metrics.comprehension) + '%') +
+            ' · ' + number(metrics.level) + '단계 · ' + number(metrics.cpm) + '자/분 · ' + number(metrics.chars) + '자';
+        }
+        if (game === 'schulte' || game === 'schultesplit') {
+          return '경과 ' + (metrics.elapsedMs / 1000).toFixed(2) + '초 · 페널티 ' + (metrics.penaltyMs / 1000).toFixed(2) + '초 · 오클릭 ' + metrics.errors + '회 · 등급 ' + metrics.grade;
+        }
+        if (game === 'nback') {
+          return '위치 ' + metrics.positionAccuracy.toFixed(1) + '% · 소리 ' + metrics.soundAccuracy.toFixed(1) + '% · 적중 ' + metrics.position.hit + ' / 누락 ' + metrics.position.miss + ' / 오경보 ' + metrics.position.fa;
+        }
+        if (game === 'stroop') {
+          const rt = metrics.averageRtMs === null ? '—' : Math.round(metrics.averageRtMs) + 'ms';
+          const inf = metrics.interferenceMs === null ? '—' : Math.round(metrics.interferenceMs) + 'ms';
+          return '정확도 ' + metrics.accuracy.toFixed(1) + '% · 평균RT ' + rt + ' · 간섭차이 ' + inf + ' · 정답 ' + metrics.correct + '개';
+        }
+        if (game === 'mentalmath') {
+          return '정답 ' + metrics.correct + ' / 푼 ' + metrics.solved + ' (' + metrics.accuracy.toFixed(0) + '%) · 최대콤보 ' + metrics.maxCombo + '회';
+        }
+        if (game === 'memorygrid') {
+          return '도달 길이 ' + metrics.reachedLength + ' · 성공 라운드 ' + metrics.successfulRounds + ' · 정확도 ' + metrics.accuracy.toFixed(1) + '%';
+        }
+        if (game === 'flanker') {
+          const rt = metrics.averageRtMs === null ? '—' : Math.round(metrics.averageRtMs) + 'ms';
+          const inf = metrics.interferenceMs === null ? '—' : Math.round(metrics.interferenceMs) + 'ms';
+          return '정확도 ' + metrics.accuracy.toFixed(1) + '% · 평균RT ' + rt + ' · 간섭차이 ' + inf + ' · 정답 ' + metrics.correct + '개 · 시간초과 ' + metrics.timeouts + '회';
+        }
+        if (game === 'randomdigits') {
+          return '맞은 자리 ' + metrics.correctDigits + ' / ' + metrics.totalDigits + ' · 완전 정답 ' + metrics.perfectRounds + '회 · 정확도 ' + metrics.accuracy.toFixed(0) + '%';
+        }
+        if (game === 'memoryflash') {
+          return '완전 정답 ' + metrics.perfectRounds + '회 · 평균 오차 ' + metrics.averageError.toFixed(1) + '개';
+        }
+        const accuracy = Number.isFinite(metrics.accuracy) ? metrics.accuracy.toFixed(1) + '%' : '—';
+        if (game === 'rapidreading') {
+          return metrics.cpm + '자/분 · 정답 ' + metrics.correct + ' / ' + metrics.total + ' · 정확도 ' + accuracy;
+        }
+        if (game === 'cardmemory') {
+          return (metrics.mode === 'all' ? '한꺼번에' : '한 장씩') + ' · 정답 ' + metrics.correct + ' / ' + metrics.total + ' · 정확도 ' + accuracy;
+        }
+        if (game === 'imagestory') {
+          return '적중 ' + metrics.hits + ' / ' + metrics.total + ' · 오선택 ' + metrics.falsePicks +
+            '개 · 정확도 ' + accuracy + ' · 암기 ' + (metrics.memorizeMs / 1000).toFixed(1) + '초';
+        }
+        if (game === 'spotdiff') {
+          return '발견 ' + metrics.found + ' / ' + metrics.totalChanges + ' · 오클릭 ' + metrics.wrongTaps +
+            '회 · 완료 ' + metrics.stagesCleared + '판 · 정확도 ' + accuracy;
+        }
+        if (game === 'lastcircle') {
+          return '최고 성공 레벨 ' + metrics.reachedLevel + ' · 성공 ' + metrics.successRounds +
+            '회 · 실패 ' + metrics.failures + '회 · 정확도 ' + accuracy;
+        }
+        if (game === 'itemsearch') {
+          return '적중 ' + metrics.hits + ' / ' + metrics.totalTargets + ' · 오선택 ' + metrics.falsePicks + '개 · 정확도 ' + accuracy;
+        }
+        if (game === 'wordrecall') {
+          return '회상 ' + metrics.recalled + ' / ' + metrics.total + ' · 오답 ' + metrics.wrong + '개 · 정확도 ' + accuracy;
+        }
+        if (game === 'wordpairs') {
+          return '정답 ' + metrics.correct + ' / ' + metrics.total + ' · 시간 초과 ' + metrics.timeouts + '회 · 정확도 ' + accuracy;
+        }
+        if (game === 'chunking') {
+          return '맞은 글자 ' + metrics.correctChars + ' / ' + metrics.totalChars + ' · 완전 정답 ' + metrics.perfectRounds + '회 · 정확도 ' + accuracy + ' · 평균 묶음 ' + metrics.avgChunkSize.toFixed(1) + '자';
+        }
+        if (game === 'digitreorder') {
+          return '맞은 항목 ' + metrics.correctItems + ' / ' + metrics.totalItems + ' · 완전 정답 ' + metrics.perfectRounds + '회 · 정확도 ' + accuracy;
+        }
+        return '';
+      }
+
+      let currentGame = 'schulte';
+
+      const tabs = document.getElementById('game-tabs');
+      const gamesList = Object.values(GAMES);
+      gamesList.forEach((game, index) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.role = 'tab';
+        btn.setAttribute('aria-selected', index === 0 ? 'true' : 'false');
+        btn.textContent = game.name;
+        btn.addEventListener('click', () => selectGame(game.id));
+        tabs.append(btn);
+      });
+
+      function selectGame(gameId) {
+        currentGame = gameId;
+        [...tabs.children].forEach((btn, index) => {
+          const active = gamesList[index].id === gameId;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        updateLevelFilter();
+        render();
+      }
+
+      function updateLevelFilter() {
+        const game = GAMES[currentGame];
+        const select = document.getElementById('level-filter');
+        select.innerHTML = '<option value="">전체 난이도</option>';
+        for (let i = 1; i <= game.levels; i++) {
+          const opt = document.createElement('option');
+          opt.value = i;
+          opt.textContent = levelLabels[currentGame][i] || '레벨 ' + i;
+          select.append(opt);
+        }
+      }
+
+      function render() {
+        const level = document.getElementById('level-filter').value;
+        const limit = Number(document.getElementById('limit-filter').value);
+        const entries = BP.list({ game: currentGame, level: level ? Number(level) : undefined, limit });
+        const tbody = document.getElementById('records-body');
+        const empty = document.getElementById('records-empty');
+        const chart = document.getElementById('chart');
+
+        if (entries.length === 0) {
+          tbody.replaceChildren();
+          empty.hidden = false;
+          chart.replaceChildren();
+          chart.hidden = true;
+          return;
+        }
+        empty.hidden = true;
+
+        tbody.replaceChildren(...entries.map(entry => {
+          const tr = document.createElement('tr');
+          const date = document.createElement('td');
+          const lvl = document.createElement('td');
+          const score = document.createElement('td');
+          const metrics = document.createElement('td');
+          date.textContent = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(entry.playedAt));
+          lvl.textContent = levelLabels[currentGame][entry.level] || '레벨 ' + entry.level;
+          score.textContent = formatScore(currentGame, entry.score);
+          metrics.textContent = formatMetrics(currentGame, entry.metrics);
+          tr.append(date, lvl, score, metrics);
+          return tr;
+        }));
+
+        renderChart(entries);
+      }
+
+      function renderChart(entries) {
+        const chart = document.getElementById('chart');
+        const reversed = [...entries].reverse();
+        const max = Math.max(1, ...reversed.map(e => e.score));
+        chart.replaceChildren(...reversed.map(entry => {
+          const wrap = document.createElement('div');
+          wrap.className = 'chart-bar';
+          const label = document.createElement('label');
+          label.textContent = new Intl.DateTimeFormat('ko-KR', { month: 'short', day: 'numeric' }).format(new Date(entry.playedAt));
+          const track = document.createElement('div');
+          track.className = 'track';
+          const bar = document.createElement('div');
+          bar.className = 'bar';
+          bar.style.width = (entry.score / max * 100) + '%';
+          track.append(bar);
+          wrap.append(label, track);
+          return wrap;
+        }));
+        chart.hidden = false;
+      }
+
+      document.getElementById('level-filter').addEventListener('change', render);
+      document.getElementById('limit-filter').addEventListener('change', render);
+
+      document.getElementById('export-btn').addEventListener('click', () => {
+        const json = BP.exportJSON();
+        const blob = new Blob([json], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'brain-play-records-' + new Date().toISOString().slice(0, 10) + '.json';
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      const importFile = document.getElementById('import-file');
+      const importText = document.getElementById('import-text');
+      const importRun = document.getElementById('import-run');
+      const importResult = document.getElementById('import-result');
+
+      document.getElementById('import-pick').addEventListener('click', () => { importFile.value = ''; importFile.click(); });
+      importFile.addEventListener('change', () => {
+        const file = importFile.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          importText.value = reader.result;
+          importText.hidden = false;
+          importRun.hidden = false;
+        };
+        reader.readAsText(file);
+      });
+      importRun.addEventListener('click', () => {
+        try {
+          const count = BP.importJSON(importText.value);
+          importResult.textContent = count + '건을 새로 추가했어요.' +
+            (Object.hasOwn(JSON.parse(importText.value), 'mnemonic') ? ' 변환기 설정을 복원했어요.' : '');
+          showMemoryNotice();
+          importResult.style.color = 'var(--teal)';
+          render();
+        } catch (e) {
+          importResult.textContent = '가져오기 실패: ' + e.message;
+          importResult.style.color = '#B91C1C';
+        }
+      });
+
+      document.getElementById('clear-btn').addEventListener('click', () => {
+        if (confirm('정말 모든 기록을 삭제하시겠어요? 이 작업은 되돌릴 수 없어요.')) {
+          BP.clearAll();
+          render();
+        }
+      });
+
+      selectGame('schulte');
+    });
+  </script>
+</body>
+</html>

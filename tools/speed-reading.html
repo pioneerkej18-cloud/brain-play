@@ -1,0 +1,774 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>속도 읽기 연습 · 두뇌 놀이터</title>
+  <link rel="stylesheet" href="../assets/css/common.css">
+  <style>
+    main { padding-block: 1.25rem; min-block-size: 55vh; overflow-wrap: anywhere; }
+    h1, h2 { line-height: 1.25; }
+    input, textarea, select { max-width: 100%; min-height: 48px; font: inherit; }
+    input:not([type=radio]), textarea { border: 1px solid var(--teal); border-radius: .5rem; padding: .55rem; background: white; }
+    textarea { width: 100%; }
+    .actions, .toolbar { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .75rem; }
+    .panel { background: var(--sand); border-radius: .75rem; padding: 1rem; margin-block: 1rem; }
+    .stack { display: grid; gap: .5rem; }
+    .stack button { text-align: start; justify-content: start; }
+    .trend { list-style: none; padding: 0; display: grid; gap: .5rem; }
+    .trend li::after { content: ''; display: block; height: .3rem; width: var(--percent); margin-top: .2rem; background: var(--teal); border-radius: .25rem; }
+    .reading-display { display: grid; place-items: center; min-height: 11rem; font-size: clamp(1.2rem,5vw,2rem); font-weight: 650; text-align: center; }
+    .reading-display.line:has(span) { grid-template-columns: repeat(3,minmax(0,1fr)); }
+    progress { width: 100%; accent-color: var(--teal); }
+    summary { min-height: 48px; cursor: pointer; padding-block: .6rem; }
+  </style>
+</head>
+<body>
+  <header class="site-header"><div class="shell">
+    <a class="touch-link" href="../index.html">두뇌 놀이터</a>
+    <nav class="site-nav" aria-label="사이트 메뉴">
+      <a class="touch-link" href="../index.html">홈</a>
+      <a class="touch-link" href="../games.html">게임</a>
+      <a class="touch-link" href="../tools.html">도구</a>
+      <a class="touch-link" href="../records.html">기록</a>
+    </nav>
+  </div></header>
+  <main class="shell">
+    <h1>속도 읽기 연습</h1>
+    <section id="setup">
+      <p>가운데에 빠르게 바뀌는 글자를 따라 읽는 연습이에요. 처음에는 낮은 단계로 편하게 시작하세요.</p>
+      <p id="stats"></p>
+      <form id="settings" class="stack panel">
+        <label for="level">속도 단계</label><select id="level"></select>
+        <p id="recommend"></p>
+        <label for="mode">읽을 글</label>
+        <select id="mode"><option value="ready">준비 글</option><option value="custom">내 글</option></select>
+        <div class="stack" id="ready">
+          <label for="story">준비 글 고르기</label><select id="story"></select>
+        </div>
+        <div class="stack" id="custom" hidden>
+          <label for="own">내 글 (최대 20,000자)</label><textarea id="own" rows="5" maxlength="20000"></textarea>
+          <label for="upload">UTF-8 텍스트 파일 (.txt)</label><input id="upload" type="file" accept=".txt,text/plain">
+          <p>내 글에서는 이해 문제를 생략해요.</p>
+        </div>
+        <details><summary>고급 설정</summary>
+          <div class="stack">
+            <label for="width">시선 너비</label>
+            <select id="width"><option value="word">단어 단위</option><option value="6">6자</option><option value="10">10자</option></select>
+            <label for="layout">보여 주는 방식</label>
+            <select id="layout"><option value="center">중앙 고정</option><option value="line">줄 단위 이동</option></select>
+          </div>
+        </details>
+        <button class="primary" id="start">연습 시작</button>
+        <p id="error" role="status"></p>
+      </form>
+    </section>
+    <section id="play" hidden>
+      <h2 id="hud" tabindex="-1"></h2>
+      <progress id="progress" aria-label="읽기 진행" max="1" value="0"></progress>
+      <div id="display" class="panel reading-display"></div>
+      <div class="actions"><button id="pause" type="button" disabled>일시정지</button><button type="button" data-quit>그만두기</button></div>
+    </section>
+    <section id="quiz" hidden>
+      <h2 id="question" tabindex="-1"></h2>
+      <div id="answers" class="stack"></div>
+      <div class="actions"><button type="button" data-quit>그만두기</button></div>
+    </section>
+    <section id="result" hidden>
+      <h2 id="result-title" tabindex="-1">연습 결과</h2>
+      <div class="panel" id="summary"></div>
+      <h3>최근 5회</h3><ol class="trend" id="recent"></ol>
+      <div class="actions"><button type="button" class="primary" id="repeat">같은 설정으로 다시</button><button type="button" id="again">설정 바꾸기</button><a class="button" href="../records.html">기록 보기</a></div>
+    </section>
+    <div class="actions"><a class="button" href="../tools.html">도구 목록</a><a class="button" href="../index.html">홈으로</a></div>
+  </main>
+  <footer class="site-footer"><div class="shell">
+    <p>의학적 효과를 보장하지 않는 놀이·기록 도구입니다.</p>
+    <p id="memory" hidden>이 기록과 설정은 창을 닫으면 사라져요.</p>
+  </div></footer>
+  <script src="../assets/js/storage.js"></script>
+  <script>
+    'use strict';
+    const $ = id => document.getElementById(id);
+    function showMemory() { $('memory').hidden = !(BP.isMemory || BP.isMnemonicMemory); }
+    window.addEventListener('bp:memory', showMemory);
+    showMemory();
+    const prepared = [
+      {
+        "id": "r1",
+        "title": "종이 봉투의 두 번째 쓰임",
+        "body": "수빈은 점심을 담아 온 종이 봉투를 책상 서랍에 접어 두었다. 주말에 책장을 정리할 때 나온 책갈피와 엽서를 종류별로 나누려는 생각이었다. 봉투 바닥에 기름 자국이 없는지 먼저 확인하고, 깨끗한 부분에만 종이를 넣었다. 책갈피를 넣은 봉투에는 파란 연필로 작은 선을 그었다. 엽서를 넣은 봉투에는 보내는 사람의 이름 대신 받은 달을 적었다. 달만으로 찾기 어려운 엽서는 뒷면의 그림이 보이도록 입구 쪽에 세웠다. 수빈은 꽉 찬 봉투를 위로 포개면 입구가 눌리는 것을 보고 신발 상자 안에 봉투를 세워 놓았다. 며칠 뒤에는 필요한 책갈피만 골라 꺼내고 봉투를 같은 칸에 다시 꽂았다. 남은 빈 봉투 두 개는 서랍 끝에 따로 접어 두었다.",
+        "questions": [
+          {
+            "prompt": "어떤 물건에 파란 선을 그었나요?",
+            "choices": [
+              "책갈피 봉투",
+              "엽서 봉투",
+              "신발 상자"
+            ],
+            "evidence": "책갈피를 넣은 봉투에는 파란 연필로 작은 선을 그었다."
+          },
+          {
+            "prompt": "엽서 봉투에는 무엇을 적었나요?",
+            "choices": [
+              "받은 달",
+              "보낸 사람 이름",
+              "엽서 가격"
+            ],
+            "evidence": "엽서를 넣은 봉투에는 보내는 사람의 이름 대신 받은 달을 적었다."
+          },
+          {
+            "prompt": "봉투를 어디에 세웠나요?",
+            "choices": [
+              "신발 상자",
+              "책상 위",
+              "창틀"
+            ],
+            "evidence": "수빈은 꽉 찬 봉투를 위로 포개면 입구가 눌리는 것을 보고 신발 상자 안에 봉투를 세워 놓았다."
+          }
+        ]
+      },
+      {
+        "id": "r2",
+        "title": "비 오는 날의 신발장",
+        "body": "작은 공부방에서는 비 오는 날마다 현관의 신발장 앞에 신문지를 깔았다. 박 선생님은 종이 가장자리가 말려 올라가자 물기를 받은 신발을 낮은 받침에 놓기로 했다. 받침은 두 개였고, 각각 네 켤레를 올릴 수 있었다. 일찍 온 학생은 신발을 받침 뒤쪽부터 채우고 빈자리를 다음 학생에게 알려 주었다. 한 번은 신발 끈이 옆 신발에 걸려 함께 떨어졌다. 학생들은 끈을 신발 안에 넣고 발끝이 문을 향하지 않게 돌려 두었다. 수업이 끝난 뒤에는 남은 젖은 신발을 확인하고, 받침을 들어 현관 밖에서 흙을 털었다. 아직 물이 남아 있으면 마른 걸레로 닦은 뒤 받침을 벽에 세웠다.맑은 날 오전에는 나누어 쓰던 받침을 다시 선반 아래에 포개 두었다.",
+        "questions": [
+          {
+            "prompt": "받침 하나에 몇 켤레를 올릴 수 있었나요?",
+            "choices": [
+              "네 켤레",
+              "두 켤레",
+              "여덟 켤레"
+            ],
+            "evidence": "받침은 두 개였고, 각각 네 켤레를 올릴 수 있었다."
+          },
+          {
+            "prompt": "학생들은 신발 끈을 어디에 넣었나요?",
+            "choices": [
+              "신발 안",
+              "종이 봉투 안",
+              "신발장 뒤"
+            ],
+            "evidence": "학생들은 끈을 신발 안에 넣고 발끝이 문을 향하지 않게 돌려 두었다."
+          },
+          {
+            "prompt": "받침의 흙을 어디에서 털었나요?",
+            "choices": [
+              "현관 밖",
+              "책상 아래",
+              "교실 창가"
+            ],
+            "evidence": "수업이 끝난 뒤에는 남은 젖은 신발을 확인하고, 받침을 들어 현관 밖에서 흙을 털었다."
+          }
+        ]
+      },
+      {
+        "id": "r3",
+        "title": "작은 무대의 의자",
+        "body": "합창 모임은 공연을 사흘 앞두고 회관 강당의 의자를 옮겼다. 맨 뒤에 앉아 본 은지는 앞사람 어깨 때문에 무대 한쪽이 가려진다고 말했다. 진행자는 의자를 한 줄씩 바로 맞추는 대신 앞줄 사이로 무대가 보이도록 조금씩 옆으로 밀었다. 둘째 줄의 의자를 옮긴 뒤에는 양옆 통로의 폭을 다시 확인했다. 잠시 후 악기를 가져온 연주자가 입구에서 무대까지 걸어가 보았다. 악기 가방이 가장자리 의자에 닿자 진행자는 한 줄마다 의자를 한 개씩 줄였다. 없앤 의자는 문 앞에 쌓지 않고 강당 뒤편 창고에 보관했다. 마지막에는 친구가 뒤에 앉을 자리를 정해 두려는 사람에게 지정석이 없다고 안내했다. 공연 당일 안내팀은 통로에 짐을 두지 않도록 입구에서 관객에게 부탁했다.",
+        "questions": [
+          {
+            "prompt": "은지의 시야를 가린 것은?",
+            "choices": [
+              "앞사람 어깨",
+              "피아노",
+              "커튼"
+            ],
+            "evidence": "맨 뒤에 앉아 본 은지는 앞사람 어깨 때문에 무대 한쪽이 가려진다고 말했다."
+          },
+          {
+            "prompt": "진행자가 줄마다 뺀 의자는?",
+            "choices": [
+              "한 개",
+              "두 개",
+              "세 개"
+            ],
+            "evidence": "악기 가방이 가장자리 의자에 닿자 진행자는 한 줄마다 의자를 한 개씩 줄였다."
+          },
+          {
+            "prompt": "뺀 의자를 보관한 곳은?",
+            "choices": [
+              "강당 뒤편 창고",
+              "입구 옆",
+              "무대 아래"
+            ],
+            "evidence": "없앤 의자는 문 앞에 쌓지 않고 강당 뒤편 창고에 보관했다."
+          }
+        ]
+      },
+      {
+        "id": "r4",
+        "title": "사과 상자의 높이",
+        "body": "주말 장터에서 과일을 파는 현우는 종류마다 낮은 상자를 하나씩 두었다. 크기가 다른 사과를 한 상자에 모두 담았더니 바닥에 있던 작은 사과는 잘 보이지 않았다. 그는 사과를 두 상자로 나누고, 작은 사과를 담은 쪽은 뒤에 놓아 빈 상자 하나를 밑에 받쳤다. 가격표는 과일을 손에 들고도 볼 수 있도록 상자 모서리에 꽂았다. 바람이 분 날에는 값이 적힌 종이가 빠져서 빨래집게로 모서리를 집었다. 장터가 한산할 때는 상자에서 굴러나온 사과가 없는지 돌아보았다. 흠집이 생긴 사과는 따로 담고 집에서 익혀 먹을 용도로 표시했다. 오후에는 작은 사과를 찾는 손님에게 뒤쪽 상자를 가리켰다. 장이 끝난 뒤 빈 상자는 접어 손수레에 실었다.",
+        "questions": [
+          {
+            "prompt": "뒤쪽 상자에는 무엇이 담겼나요?",
+            "choices": [
+              "작은 사과",
+              "흠집 난 사과",
+              "큰 배"
+            ],
+            "evidence": "그는 사과를 두 상자로 나누고, 작은 사과를 담은 쪽은 뒤에 놓아 빈 상자 하나를 밑에 받쳤다."
+          },
+          {
+            "prompt": "바람을 막기 위해 가격표를 무엇으로 집었나요?",
+            "choices": [
+              "빨래집게",
+              "철사",
+              "고무줄"
+            ],
+            "evidence": "바람이 분 날에는 값이 적힌 종이가 빠져서 빨래집게로 모서리를 집었다."
+          },
+          {
+            "prompt": "빈 상자를 무엇에 실었나요?",
+            "choices": [
+              "손수레",
+              "버스",
+              "자전거 바구니"
+            ],
+            "evidence": "장이 끝난 뒤 빈 상자는 접어 손수레에 실었다."
+          }
+        ]
+      },
+      {
+        "id": "r5",
+        "title": "벽시계의 새 자리",
+        "body": "동아리 방의 시계는 문 위에 걸려 있었는데, 칠판을 쓰는 사람은 시간을 보려면 몸을 완전히 돌려야 했다. 시간 담당자인 유나는 창문 왼쪽 벽에 시계를 대 보고 칠판 앞과 가운데 자리에서 번갈아 올려다보았다. 두 곳에서는 잘 보였지만 오후 햇빛이 비치자 시계 유리에 창문이 비쳤다. 유나는 창문 반대편 벽의 낮은 못에 시계를 다시 걸었다. 못 가까이에 붙어 있던 지난달 일정표는 출입문 옆 게시판에 옮겼다. 시계를 옮긴 뒤에는 교실 뒤에서 숫자가 잘 보이는지 다른 친구에게 물었다. 친구는 분침 끝까지 보인다고 답하고, 시간을 알려 달라는 신호를 따로 정하지 않아도 될 것 같다고 했다. 다음 회의에서 유나는 종료 시간에 맞추어 정리할 항목을 칠판 가장자리에 적었다.",
+        "questions": [
+          {
+            "prompt": "원래 시계는 어디에 있었나요?",
+            "choices": [
+              "문 위",
+              "창문 왼쪽",
+              "칠판 아래"
+            ],
+            "evidence": "동아리 방의 시계는 문 위에 걸려 있었는데, 칠판을 쓰는 사람은 시간을 보려면 몸을 완전히 돌려야 했다."
+          },
+          {
+            "prompt": "오후 햇빛이 비치자 유리에 무엇이 비쳤나요?",
+            "choices": [
+              "창문",
+              "게시판",
+              "칠판"
+            ],
+            "evidence": "두 곳에서는 잘 보였지만 오후 햇빛이 비치자 시계 유리에 창문이 비쳤다."
+          },
+          {
+            "prompt": "지난달 일정표를 어디에 옮겼나요?",
+            "choices": [
+              "출입문 옆 게시판",
+              "창문 옆 벽",
+              "복도 선반"
+            ],
+            "evidence": "못 가까이에 붙어 있던 지난달 일정표는 출입문 옆 게시판에 옮겼다."
+          }
+        ]
+      },
+      {
+        "id": "r6",
+        "title": "바람을 표시하는 리본",
+        "body": "혜수는 놀이터에서 연을 띄우기 전에 바람의 방향을 확인하고 싶었다. 처음에는 나뭇잎만 보았지만 흔들리는 가지마다 방향이 달랐다. 그는 난간에 묶어도 쉽게 풀 수 있는 천 리본을 찾았다. 리본 한쪽은 빨갛고 다른 쪽은 흰색이었다. 혜수는 난간 끝에 리본을 묶은 뒤 정자에서 두 색이 모두 보이는지 친구에게 물었다. 리본이 푯말을 가리자 난간의 두 번째 기둥으로 자리를 바꾸었다. 잠깐 바람이 멎을 때에는 리본이 아래로 늘어지고, 바람이 들면 끝이 모래밭 쪽으로 움직였다. 연을 다 띄우고 나서 친구는 리본을 그대로 두면 다음날도 쓸 수 있다고 말했다. 혜수는 다른 사람이 가져온 물건으로 오해할 수 있어 리본을 풀어 가방 작은 주머니에 넣었다.",
+        "questions": [
+          {
+            "prompt": "리본의 두 색은?",
+            "choices": [
+              "빨강과 흰색",
+              "파랑과 흰색",
+              "빨강과 검정"
+            ],
+            "evidence": "리본 한쪽은 빨갛고 다른 쪽은 흰색이었다."
+          },
+          {
+            "prompt": "리본을 옮긴 까닭은?",
+            "choices": [
+              "푯말을 가려서",
+              "바닥에 끌려서",
+              "색이 바뀌어서"
+            ],
+            "evidence": "리본이 푯말을 가리자 난간의 두 번째 기둥으로 자리를 바꾸었다."
+          },
+          {
+            "prompt": "돌아갈 때 리본을 어디에 넣었나요?",
+            "choices": [
+              "가방 작은 주머니",
+              "난간 밑 상자",
+              "정자 벤치 아래"
+            ],
+            "evidence": "혜수는 다른 사람이 가져온 물건으로 오해할 수 있어 리본을 풀어 가방 작은 주머니에 넣었다."
+          }
+        ]
+      },
+      {
+        "id": "r7",
+        "title": "한 칸씩 정리하는 조리대",
+        "body": "동네 요리 교실에 새 학생들이 들어오자 도마와 그릇을 찾는 데 시간이 오래 걸렸다. 강사는 조리대 아래 빈 선반을 쓰기로 하고 왼쪽 칸에는 도마를 세웠다. 오른쪽 칸에는 지름이 큰 그릇을 아래에 두고 작은 그릇을 위로 올렸다. 중간 칸은 씻기 전 도구를 잠시 놓는 자리로 비워 두었다. 학생이 쓰던 그릇을 중간에 놓으면 강사는 바로 오른쪽 칸으로 돌려보내지 않고 물로 먼저 씻도록 안내했다. 쉬는 시간에는 다음 사람을 위해 도마 밑의 물기를 닦았다. 수업이 끝난 뒤 둘러보니 빈 선반이 한 칸 더 남아 있었다. 학생들은 다음 주에 자리를 더 나누기 전에 지금 쓰는 칸이 편한지부터 기록해 보기로 했다. 맨 앞쪽에는 세 칸을 그린 종이를 붙였다.",
+        "questions": [
+          {
+            "prompt": "왼쪽 칸에는 무엇을 뒀나요?",
+            "choices": [
+              "도마",
+              "큰 그릇",
+              "행주"
+            ],
+            "evidence": "강사는 조리대 아래 빈 선반을 쓰기로 하고 왼쪽 칸에는 도마를 세웠다."
+          },
+          {
+            "prompt": "중간 칸은 언제 쓰나요?",
+            "choices": [
+              "도구를 씻기 전에",
+              "그릇을 모두 말린 뒤",
+              "수업 전에만"
+            ],
+            "evidence": "중간 칸은 씻기 전 도구를 잠시 놓는 자리로 비워 두었다."
+          },
+          {
+            "prompt": "쉬는 시간에 어디의 물기를 닦았나요?",
+            "choices": [
+              "도마 밑",
+              "출입문",
+              "창문 유리"
+            ],
+            "evidence": "쉬는 시간에는 다음 사람을 위해 도마 밑의 물기를 닦았다."
+          }
+        ]
+      },
+      {
+        "id": "r8",
+        "title": "커튼 아래에 들어온 햇빛",
+        "body": "해가 낮아지는 계절에는 거실의 얇은 커튼 아래로 오후 햇빛이 들어왔다. 지수는 바닥에서 책을 읽다가 반짝이는 표지에 눈이 부셔 책상을 창 옆으로 옮겨 보았다. 창 옆에서는 빛이 비스듬히 들어와 책을 돌려 놓을 때마다 반사가 달라졌다. 지수는 책상을 움직이는 대신 커튼의 아래쪽 고리를 한 칸 내렸다. 고리를 내리자 바닥에 생기던 밝은 줄이 좁아졌다. 그는 화분만 창 가까이에 남겨 두고 책을 보는 의자는 안쪽 벽으로 옮겼다. 저녁에는 커튼을 다시 양옆으로 묶어 두었다. 다음날 집에 온 동생은 의자가 옮겨진 것을 보고 그 자리를 지나갈 수 있는지 물었다. 지수는 의자 뒤에 발 하나가 들어갈 만큼 공간을 남기고 의자에 얹어 둔 가방을 치웠다.",
+        "questions": [
+          {
+            "prompt": "지수가 책상을 옮긴 계기는?",
+            "choices": [
+              "책 표지가 반짝여서",
+              "책상 다리가 흔들려서",
+              "화분에 물을 주려고"
+            ],
+            "evidence": "지수는 바닥에서 책을 읽다가 반짝이는 표지에 눈이 부셔 책상을 창 옆으로 옮겨 보았다."
+          },
+          {
+            "prompt": "어떤 고리를 내렸나요?",
+            "choices": [
+              "커튼 아래쪽 고리",
+              "가방 고리",
+              "화분 고리"
+            ],
+            "evidence": "지수는 책상을 움직이는 대신 커튼의 아래쪽 고리를 한 칸 내렸다."
+          },
+          {
+            "prompt": "화분은 어디에 남겼나요?",
+            "choices": [
+              "창 가까이",
+              "안쪽 벽",
+              "의자 뒤"
+            ],
+            "evidence": "그는 화분만 창 가까이에 남겨 두고 책을 보는 의자는 안쪽 벽으로 옮겼다."
+          }
+        ]
+      },
+      {
+        "id": "r9",
+        "title": "강가의 소리 지도",
+        "body": "토요일 오후에 동현과 친구들은 강가를 걸으며 들리는 소리를 종이에 기록했다. 출발 지점은 자전거가 지나가는 다리 아래였다. 한 사람은 강을 향해 서고, 다른 사람은 길을 향해 서서 같은 시각에 무엇이 들리는지 비교했다. 다리 밑에서는 바퀴가 이음새를 지나는 소리가 짧게 여러 번 났다. 계단을 내려간 뒤에는 잔물결이 돌에 부딪히는 소리가 더 잘 들렸다. 두 사람은 큰 소리를 굵은 선으로, 반복되는 소리를 작은 동그라미로 표시했다. 벤치 부근에서 새 울음이 나자 지도를 바라보며 대략 들린 방향에 화살표를 그렸다. 같은 길로 돌아갈 때는 앞서 표시한 소리가 다시 들리는지 살폈다. 집에 도착한 친구들은 두 장의 지도에서 서로 같았던 표시를 색연필로 둘러 보았다.",
+        "questions": [
+          {
+            "prompt": "출발 지점은 어디인가요?",
+            "choices": [
+              "자전거가 지나는 다리 아래",
+              "계단 맨 아래",
+              "벤치 옆"
+            ],
+            "evidence": "출발 지점은 자전거가 지나가는 다리 아래였다."
+          },
+          {
+            "prompt": "반복 소리는 어떻게 표시했나요?",
+            "choices": [
+              "작은 동그라미",
+              "굵은 선",
+              "큰 네모"
+            ],
+            "evidence": "두 사람은 큰 소리를 굵은 선으로, 반복되는 소리를 작은 동그라미로 표시했다."
+          },
+          {
+            "prompt": "새 소리의 방향은 무엇으로 그렸나요?",
+            "choices": [
+              "화살표",
+              "점선",
+              "별"
+            ],
+            "evidence": "벤치 부근에서 새 울음이 나자 지도를 바라보며 대략 들린 방향에 화살표를 그렸다."
+          }
+        ]
+      },
+      {
+        "id": "r10",
+        "title": "대여 자전거의 번호표",
+        "body": "동아리는 마을 행사에 쓸 자전거를 열 대 빌렸다. 번호를 붙이지 않은 첫날에는 먼저 점검한 자전거와 아직 살피지 않은 자전거가 한 줄에 섞였다. 담당자는 다음 날부터 손잡이 가운데에 번호가 적힌 끈을 달았다. 타이어 바람과 브레이크를 확인한 사람은 해당 번호 옆에 동그라미를 그렸다. 안장이 낮아 보이는 경우에는 번호 옆에 연필로 짧은 메모를 남겼다. 행사에 온 사람은 안장을 맞춘 뒤 번호를 적고 자전거를 가져갔다. 한 참가자가 바구니에 물병을 두고 갔을 때는 반환표의 번호로 해당 자전거를 찾았다. 저녁에는 번호가 붙은 끈을 풀어 종이 상자에 담았다. 담당자는 상자에 남은 끈을 세어 다음 행사 때 먼저 준비할 물품을 메모했다.",
+        "questions": [
+          {
+            "prompt": "자전거를 몇 대 빌렸나요?",
+            "choices": [
+              "열 대",
+              "다섯 대",
+              "두 대"
+            ],
+            "evidence": "동아리는 마을 행사에 쓸 자전거를 열 대 빌렸다."
+          },
+          {
+            "prompt": "점검을 마치면 번호 옆에 무엇을 그렸나요?",
+            "choices": [
+              "동그라미",
+              "별",
+              "삼각형"
+            ],
+            "evidence": "타이어 바람과 브레이크를 확인한 사람은 해당 번호 옆에 동그라미를 그렸다."
+          },
+          {
+            "prompt": "물병이 든 자전거를 어떻게 찾았나요?",
+            "choices": [
+              "반환표 번호를 확인했다",
+              "안장 높이를 쟀다",
+              "끈 색을 비교했다"
+            ],
+            "evidence": "한 참가자가 바구니에 물병을 두고 갔을 때는 반환표의 번호로 해당 자전거를 찾았다."
+          }
+        ]
+      },
+      {
+        "id": "r11",
+        "title": "작은 전시의 첫 상자",
+        "body": "동네 사진 모임은 공원에서 찍은 사진을 주민회관에 전시했다. 첫 상자에는 봄에 핀 꽃이나 비에 젖은 나무를 담은 사진이 들어 있었다. 벽면을 보고 오던 지민은 관람객이 들어오는 쪽부터 시간 순서로 사진을 걸어 보자고 제안했다. 모임 사람들은 오래된 봄 사진을 입구 가까이에, 여름 사진을 복도 안쪽에 배치했다. 같은 장소를 두 번 찍은 경우에는 두 사진을 나란히 걸었다. 사진 설명은 촬영한 달과 공원 안의 위치만 적었다. 글씨가 너무 작다는 의견이 나오자 제목의 글씨를 키우고 설명 카드를 사진 아래 가운데에 붙였다. 전시가 끝나는 날에는 작품을 뗀 순서대로 원래 상자에 돌려놓았다. 비어 있는 벽에 붙은 종이 테이프도 끝까지 걷었다.",
+        "questions": [
+          {
+            "prompt": "어느 계절 사진을 입구 쪽에 걸었나요?",
+            "choices": [
+              "봄",
+              "여름",
+              "겨울"
+            ],
+            "evidence": "모임 사람들은 오래된 봄 사진을 입구 가까이에, 여름 사진을 복도 안쪽에 배치했다."
+          },
+          {
+            "prompt": "사진 설명에 적은 정보는?",
+            "choices": [
+              "촬영한 달과 위치",
+              "촬영자의 주소",
+              "사진기의 가격"
+            ],
+            "evidence": "사진 설명은 촬영한 달과 공원 안의 위치만 적었다."
+          },
+          {
+            "prompt": "설명 카드를 어디에 붙였나요?",
+            "choices": [
+              "사진 아래 가운데",
+              "출입문 옆",
+              "상자 뚜껑"
+            ],
+            "evidence": "글씨가 너무 작다는 의견이 나오자 제목의 글씨를 키우고 설명 카드를 사진 아래 가운데에 붙였다."
+          }
+        ]
+      },
+      {
+        "id": "r12",
+        "title": "접는 지도의 모서리",
+        "body": "박물관의 어린이 안내 모임은 새 지도를 종이 한 장에 그렸다. 손수건처럼 두 번 접으면 손에 쥘 수 있는 크기였다. 첫날에 쓰던 지도에는 접었을 때 입구 기호가 안으로 들어가 버려, 어디부터 펼칠지 묻는 어린이가 있었다. 안내를 맡은 준서는 입구의 모습을 종이 오른쪽 모서리에 작은 사각형으로 표시했다. 왼쪽 모서리에는 안내 데스크에 도움을 요청할 수 있다는 말을 짧게 넣었다. 완성된 지도는 두 번 펼치지 않아도 가까운 화장실의 방향을 볼 수 있었다. 구겨진 지도를 바꾸어 달라는 사람이 오자 준서는 지도 아래에 종이만 따로 돌려놓는 상자를 마련했다. 저녁에는 쓸 수 있는 종이를 펴서 다시 접고, 찢어진 지도는 따로 모아 두었다.",
+        "questions": [
+          {
+            "prompt": "종이를 몇 번 접도록 했나요?",
+            "choices": [
+              "두 번",
+              "세 번",
+              "한 번"
+            ],
+            "evidence": "손수건처럼 두 번 접으면 손에 쥘 수 있는 크기였다."
+          },
+          {
+            "prompt": "입구는 어떤 기호로 표시했나요?",
+            "choices": [
+              "작은 사각형",
+              "빨간 원",
+              "화살표 두 개"
+            ],
+            "evidence": "안내를 맡은 준서는 입구의 모습을 종이 오른쪽 모서리에 작은 사각형으로 표시했다."
+          },
+          {
+            "prompt": "저녁에 찢어진 지도는 어떻게 했나요?",
+            "choices": [
+              "따로 모았다",
+              "지도 섞음 상자에 넣었다",
+              "다시 펴서 진열했다"
+            ],
+            "evidence": "저녁에는 쓸 수 있는 종이를 펴서 다시 접고, 찢어진 지도는 따로 모아 두었다."
+          }
+        ]
+      }
+    ];
+    const rates = [500, 700, 1000, 1400, 2000];
+    const game = 'speedreading';
+    const textKey = 'bp.speedreading.text';
+    let textMemory = false;
+    let stage = 'setup';
+    let timer;
+    let run;
+    const countChars = text => Array.from(text.replace(/\s/g, '')).length;
+
+    function verifyPrepared() {
+      let count = 0;
+      if (prepared.length !== 12 || new Set(prepared.map(story => story.id)).size !== 12) {
+        throw new Error('서로 다른 준비 글 12편이 필요해요.');
+      }
+      for (const story of prepared) {
+        if (story.body.length < 300 || story.body.length > 500 || story.questions.length !== 3) {
+          throw new Error('준비 글 분량 또는 문제 수 확인: ' + story.id);
+        }
+        for (const question of story.questions) {
+          if (question.choices.length !== 3 || new Set(question.choices).size !== 3 ||
+              !story.body.split(/(?<=\.)\s+/).includes(question.evidence)) {
+            throw new Error('준비 글 근거 확인: ' + story.id + ' ' + question.prompt);
+          }
+          count++;
+        }
+      }
+      return count;
+    }
+
+    function setStage(next, focus) {
+      for (const id of ['setup', 'play', 'quiz', 'result']) $(id).hidden = id !== next;
+      stage = next;
+      $(focus).focus();
+    }
+
+    function dayKey(date) {
+      return new Date(date).toLocaleDateString('sv-SE');
+    }
+
+    function todayRecords() {
+      return BP.list({ game }).filter(entry => dayKey(entry.playedAt) === dayKey(new Date()));
+    }
+
+    function updateStats() {
+      const entries = BP.list({ game });
+      const days = new Set(entries.map(entry => dayKey(entry.playedAt)));
+      const day = new Date();
+      if (!days.has(dayKey(day))) day.setDate(day.getDate() - 1);
+      let streak = 0;
+      while (days.has(dayKey(day))) {
+        streak++;
+        day.setDate(day.getDate() - 1);
+      }
+      const peak = Math.max(0, ...entries.map(entry => Number(entry.metrics.cpm) || 0));
+      $('stats').textContent = '오늘 ' + todayRecords().length + '회 · 최고 속도 ' + (peak ? peak + '자/분' : '—') + ' · 연속 ' + streak + '일';
+      const level = Number($('level').value);
+      const previous = BP.recent(game, level, 1)[0];
+      $('recommend').textContent = level < rates.length && previous?.metrics.comprehension >= 70 ? '다음 단계 도전해 볼까요?' : '';
+    }
+
+    function saveText() {
+      if (textMemory) return;
+      try {
+        localStorage.setItem(textKey, $('own').value);
+      } catch {
+        textMemory = true;
+        $('memory').hidden = false;
+      }
+    }
+
+    function splitFrames(text, width) {
+      if (width === 'word') return text.trim().split(/\s+/);
+      const frames = [];
+      let frame = '';
+      let letters = 0;
+      for (const char of text.trim()) {
+        frame += char;
+        if (!/\s/.test(char)) letters++;
+        if (letters === Number(width)) {
+          frames.push(frame.trim().replace(/\s+/g, ' '));
+          frame = '';
+          letters = 0;
+        }
+      }
+      if (frame.trim()) frames.push(frame.trim().replace(/\s+/g, ' '));
+      return frames;
+    }
+
+    function start() {
+      const mode = $('mode').value;
+      const story = prepared[Number($('story').value)];
+      const text = mode === 'ready' ? story.body : $('own').value;
+      if (!text.trim() || text.length > 20000) {
+        $('error').textContent = '읽을 글을 1~20,000자 입력해 주세요.';
+        return;
+      }
+      clearTimeout(timer);
+      const level = Number($('level').value);
+      const cpm = rates[level - 1];
+      const width = $('width').value;
+      const layout = $('layout').value;
+      const frames = splitFrames(text, width);
+      const charMs = 60000 / cpm;
+      let chars = 0;
+      const ends = frames.map(frame => (chars += countChars(frame)) * charMs);
+      run = { mode, story, level, cpm, width, layout, chars, frames, ends, index: 0, shown: -1, pauseTime: null, responses: [] };
+      $('error').textContent = '';
+      $('hud').textContent = level + '단계 · ' + cpm + '자/분';
+      $('progress').value = 0;
+      $('pause').disabled = true;
+      $('pause').textContent = '일시정지';
+      $('display').classList.remove('line');
+      setStage('play', 'hud');
+      const countdownEnd = performance.now() + 3000;
+      function countdown() {
+        if (stage !== 'play') return;
+        const left = countdownEnd - performance.now();
+        if (left > 0) {
+          $('display').textContent = Math.ceil(left / 1000);
+          timer = setTimeout(countdown, Math.min(1000, left));
+        } else {
+          run.origin = performance.now();
+          $('pause').disabled = false;
+          $('display').classList.toggle('line', layout === 'line');
+          tick();
+        }
+      }
+      countdown();
+    }
+
+    function tick() {
+      if (stage !== 'play' || run.pauseTime !== null) return;
+      const elapsed = performance.now() - run.origin;
+      const end = run.ends.at(-1);
+      $('progress').value = Math.min(1, elapsed / end);
+      while (run.index < run.ends.length && elapsed >= run.ends[run.index]) run.index++;
+      if (run.index === run.frames.length) {
+        $('display').textContent = '';
+        if (run.mode === 'custom') finish();
+        else {
+          setStage('quiz', 'question');
+          ask();
+        }
+        return;
+      }
+      if (run.index !== run.shown) {
+        const frame = document.createElement('span');
+        if (run.layout === 'line') frame.style.gridColumn = String(run.index % 3 + 1);
+        frame.textContent = run.frames[run.index];
+        $('display').replaceChildren(frame);
+        run.shown = run.index;
+      }
+      timer = setTimeout(tick, Math.min(100, Math.max(0, run.ends[run.index] - elapsed)));
+    }
+
+    function ask() {
+      const index = run.responses.length;
+      const question = run.story.questions[index];
+      $('question').textContent = (index + 1) + ' / 3 · ' + question.prompt;
+      const choices = question.choices.slice();
+      for (let i = choices.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [choices[i], choices[j]] = [choices[j], choices[i]];
+      }
+      $('answers').replaceChildren(...choices.map(text => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = text;
+        button.addEventListener('click', () => {
+          if (stage !== 'quiz' || run.responses.length !== index) return;
+          run.responses.push(text);
+          if (run.responses.length === run.story.questions.length) finish();
+          else ask();
+        });
+        return button;
+      }));
+      $('question').focus();
+    }
+
+    function finish() {
+      const { level, cpm, chars, mode, width, layout } = run;
+      const questions = mode === 'ready' ? run.story.questions : [];
+      const total = questions.length;
+      const correct = questions.filter((question, index) => question.choices[0] === run.responses[index]).length;
+      const comprehension = total ? Math.round(correct / total * 1000) / 10 : null;
+      const score = total ? Math.round(cpm * correct / total * 10) / 10 : cpm;
+      const previous = todayRecords().filter(entry => entry.metrics.mode === mode);
+      const best = previous.length ? Math.max(...previous.map(entry => entry.score)) : null;
+      BP.save({ game, level, options: { width, layout }, metrics: { cpm, level, correct, total, comprehension, chars, mode }, score });
+      const comparison = best === null ? '오늘 이 글 방식의 첫 기록' : score > best ? '오늘 최고 기록' : '오늘 최고 ' + best + '자/분';
+      $('summary').textContent = cpm + '자/분 · ' + chars + '자 · ' +
+        (total ? '이해도 ' + comprehension + '% (' + correct + '/' + total + ') · 이해 반영 속도 ' + score + '자/분' : '내 글 · 이해 점검 생략') +
+        ' · ' + comparison;
+      const history = BP.recent(game, undefined, 5);
+      const max = Math.max(1, ...history.map(entry => entry.score));
+      $('recent').replaceChildren(...history.map(entry => {
+        const item = document.createElement('li');
+        item.style.setProperty('--percent', Math.max(0, entry.score / max * 100) + '%');
+        const mode = entry.metrics.mode === 'custom' ? '내 글' : '준비 글';
+        item.textContent = new Date(entry.playedAt).toLocaleDateString('ko-KR') + ' · ' + mode + ' · ' + entry.score + '자/분';
+        return item;
+      }));
+      setStage('result', 'result-title');
+    }
+
+    function setup(focus = true) {
+      clearTimeout(timer);
+      updateStats();
+      if (focus) setStage('setup', 'start');
+    }
+
+    verifyPrepared();
+    rates.forEach((cpm, index) => $('level').add(new Option((index + 1) + '단계 · ' + cpm + '자/분', index + 1)));
+    prepared.forEach((story, index) => $('story').add(new Option(story.title, index)));
+    try {
+      $('own').value = (localStorage.getItem(textKey) || '').slice(0, 20000);
+    } catch {
+      textMemory = true;
+      $('memory').hidden = false;
+    }
+    $('level').addEventListener('change', updateStats);
+    $('mode').addEventListener('change', () => {
+      const custom = $('mode').value === 'custom';
+      $('ready').hidden = custom;
+      $('custom').hidden = !custom;
+      $('error').textContent = '';
+    });
+    $('own').addEventListener('input', saveText);
+    $('upload').addEventListener('change', async () => {
+      const file = $('upload').files[0];
+      if (!file) return;
+      try {
+        if (!/\.txt$/i.test(file.name) || file.size > 80003) throw new TypeError();
+        const value = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
+        if (!value.trim() || value.length > 20000) throw new TypeError();
+        $('own').value = value;
+        saveText();
+        $('error').textContent = '내 글에 파일을 불러왔어요.';
+      } catch {
+        $('error').textContent = '1~20,000자의 UTF-8 .txt 파일을 골라 주세요.';
+      }
+      $('upload').value = '';
+    });
+    $('settings').addEventListener('submit', event => {
+      event.preventDefault();
+      start();
+    });
+    $('pause').addEventListener('click', () => {
+      if (stage !== 'play' || $('pause').disabled) return;
+      if (run.pauseTime === null) {
+        run.pauseTime = performance.now();
+        clearTimeout(timer);
+        $('display').textContent = '일시정지';
+        $('pause').textContent = '계속 읽기';
+      } else {
+        run.origin += performance.now() - run.pauseTime;
+        run.pauseTime = null;
+        run.shown = -1;
+        $('pause').textContent = '일시정지';
+        tick();
+      }
+    });
+    for (const button of document.querySelectorAll('[data-quit]')) button.addEventListener('click', setup);
+    $('again').addEventListener('click', setup);
+    $('repeat').addEventListener('click', start);
+    setup(false);
+  </script>
+</body>
+</html>

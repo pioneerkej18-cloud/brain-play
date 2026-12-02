@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>스트룹 테스트 | 두뇌 놀이터</title>
+  <link rel="stylesheet" href="../assets/css/common.css">
+  <script src="../assets/js/storage.js" defer></script>
+  <style>
+    main { padding-block: 1rem 1.75rem; }
+    h1, h2, p { margin-block: 0 .65rem; }
+    h1 { font-size: clamp(1.75rem, 6vw, 2.5rem); }
+    .panel { padding: clamp(10px, 3vw, 24px); background: var(--sand); border-radius: .85rem; }
+    form { display: grid; gap: .4rem; margin-top: 1rem; }
+    ol { padding-inline-start: 1.4rem; }
+    .check { display: flex; align-items: center; gap: .5rem; min-height: 48px; cursor: pointer; }
+    .check input { width: 1.25rem; height: 1.25rem; accent-color: var(--teal); }
+    .count, .stimulus { text-align: center; font-size: clamp(2rem, 9vw, 3.5rem); font-weight: bold; }
+    .count { padding-block: 2rem; }
+    .actions, .stats { display: flex; gap: .5rem; }
+    .actions > *, .stats > * { flex: 1; min-width: 0; }
+    .actions > * { text-align: center; }
+    .stats { margin: 0 0 .75rem; }
+    dt { font-size: .85rem; }
+    dd { margin: 0; font-size: clamp(1rem, 4.8vw, 1.65rem); font-weight: bold; font-variant-numeric: tabular-nums; }
+    .controls { display: grid; gap: .4rem; margin-block: .75rem; }
+    .badge { display: inline-block; background: var(--teal); color: white; padding: .15rem .5rem; border-radius: .4rem; }
+    .history { list-style: none; padding: 0; }
+    .history li { display: grid; grid-template-columns: 2.25em 1fr auto; align-items: center; gap: .5rem; margin-block: .4rem; }
+    .track { background: var(--cream); border-radius: .3rem; }
+    .bar { display: block; height: .65rem; background: var(--teal); border-radius: inherit; }
+    summary { display: flex; align-items: center; min-height: 48px; cursor: pointer; touch-action: manipulation; }
+    @media (max-width: 600px) { #result .actions { flex-direction: column; } }
+    .controls { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .controls button { padding-inline: .3rem; gap: .3rem; }
+    .swatch { width: .9rem; height: .9rem; border: 1px solid var(--ink); border-radius: 50%; flex: none; }
+    .stimulus { background: var(--cream); border-radius: .5rem; padding: .7rem; }
+    #rule { font-weight: bold; }
+    #feedback { min-height: 1.55em; }
+  </style>
+</head>
+<body>
+  <header class="site-header"><div class="shell">
+    <a class="touch-link" href="../index.html">두뇌 놀이터</a>
+    <nav class="site-nav" aria-label="사이트 메뉴">
+      <a class="touch-link" href="../index.html">홈</a>
+      <a class="touch-link" href="../games.html">게임</a>
+      <a class="touch-link" href="../records.html">기록</a>
+    </nav>
+  </div></header>
+  <main class="shell">
+    <h1>스트룹 테스트</h1>
+    <p id="memory" role="status" hidden>이 기록은 창을 닫으면 사라져요.</p>
+    <section id="setup" class="panel" aria-label="게임 설정">
+      <ol>
+        <li>화면에 나온 글자의 뜻을 무시하고 글자의 색을 골라요.</li>
+        <li>색 이름 버튼을 누르거나 버튼에 표시된 숫자 키를 사용해요. 제한시간이 지나면 오답으로 기록돼요.</li>
+        <li>5단계에서는 중간 안내가 나오면 글자의 색 대신 단어의 뜻을 골라요.</li>
+      </ol>
+      <form id="settings">
+        <label for="level">난이도</label>
+        <select id="level">
+          <option value="1">1 입문 · 3색 · 20문항</option>
+          <option value="2">2 쉬움 · 4색 · 30문항</option>
+          <option value="3">3 보통 · 4색 · 문항당 3초</option>
+          <option value="4">4 어려움 · 5색 · 문항당 2.5초</option>
+          <option value="5">5 도전 · 6색 · 문항당 2초 · 규칙 전환</option>
+        </select>
+
+        <label class="check"><input type="checkbox" id="practice"> 연습 1회 (기록 저장 안 함)</label>
+        <button class="primary" type="submit">시작</button>
+      </form>
+    </section>
+    <section id="countdown" class="panel count" tabindex="-1" aria-label="카운트다운" hidden>
+      <div id="count" role="status"></div>
+    </section>
+    <section id="play" class="panel" aria-label="게임 진행" hidden>
+      <dl class="stats">
+        <div><dt>문항 시간</dt><dd id="clock"></dd></div>
+        <div><dt>진행</dt><dd id="progress"></dd></div>
+        <div><dt>점수</dt><dd id="live-score"></dd></div>
+      </dl>
+      <p id="paused" tabindex="-1" hidden>일시정지 중이에요.</p>
+      <div id="activity" tabindex="-1">
+        <p id="rule" role="status"></p>
+        <div id="question">
+          <p id="word" class="stimulus" role="status"></p>
+          <div id="colors" class="controls" aria-label="색 선택"></div>
+        </div>
+        <div id="switch" hidden>
+          <p>이제부터는 글자에 쓰인 단어의 뜻을 골라요.</p>
+          <button id="continue" class="primary" type="button">계속하기</button>
+        </div>
+        <p id="feedback" role="status"></p>
+      </div>
+      <div class="actions">
+        <button id="pause" type="button">일시정지</button>
+        <button id="quit" type="button">그만두기</button>
+      </div>
+    </section>
+    <section id="result" class="panel" aria-label="게임 결과" hidden>
+      <h2 id="result-title" tabindex="-1">스트룹 테스트 결과</h2>
+      <p id="result-meta"></p>
+      <dl id="metrics" class="stats"></dl>
+      <p id="breakdown"></p>
+      <p id="comparison"></p>
+      <p id="record-badge" class="badge" hidden>신기록</p>
+      <h3 id="history-title">같은 난이도 최근 5회</h3>
+      <p id="no-history" hidden>저장된 기록이 없어요.</p>
+      <ol id="history" class="history" aria-label="오래된 기록부터 표시"></ol>
+      <div class="actions">
+        <button id="replay" class="primary" type="button">같은 설정으로 다시</button>
+        <button id="change" type="button">난이도 바꾸기</button>
+        <a class="button" href="../games.html">게임 목록</a>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer"><div class="shell">
+    <p>의학적 효과를 보장하지 않는 놀이·기록 도구입니다.</p>
+    <p>기기를 바꾸면 기록이 이어지지 않아요. <a class="touch-link" href="../records.html">기록 내보내기·가져오기</a></p>
+  </div></footer>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      'use strict';
+
+      const game = 'stroop';
+      const get = id => document.getElementById(id);
+      const screens = ['setup', 'countdown', 'play', 'result'];
+      let screen = 'setup';
+      let run;
+      let ticker;
+      let started = null;
+      let accrued = 0;
+
+      get('memory').hidden = !BP.isMemory;
+      window.addEventListener('bp:memory', () => { get('memory').hidden = false; });
+
+      function show(next, focus) {
+        screen = next;
+        screens.forEach(id => { get(id).hidden = id !== next; });
+        get(focus).focus();
+      }
+
+      function elapsed() {
+        return accrued + (started === null ? 0 : performance.now() - started);
+      }
+
+      function stop() {
+        accrued = elapsed();
+        started = null;
+        clearInterval(ticker);
+      }
+
+      function startClock() {
+        started = performance.now();
+        ticker = setInterval(update, 40);
+      }
+
+      function begin(options, practice) {
+        run = { options, practice };
+        accrued = 0;
+        let count = 3;
+        get('count').textContent = count;
+        show('countdown', 'countdown');
+        ticker = setInterval(() => {
+          count -= 1;
+          if (count > 0) {
+            get('count').textContent = count;
+            return;
+          }
+          clearInterval(ticker);
+          get('activity').hidden = false;
+          get('paused').hidden = true;
+          get('pause').textContent = '일시정지';
+          startClock();
+          initialize();
+          show('play', 'activity');
+          update();
+        }, 1000);
+      }
+
+      function finish(score, metrics, values) {
+        stop();
+        onStop();
+        const { level, ...options } = run.options;
+        const playedAt = new Date().toISOString();
+        const previous = BP.list({ game }).filter(entry => eligible(entry, level, options));
+        const best = previous.reduce((top, entry) => !top || better(entry, top) ? entry : top, null);
+        const result = { game, level, options, score, metrics, playedAt };
+        if (!run.practice) BP.save(result);
+
+        const label = [...get('level').options].find(option => Number(option.value) === level).textContent;
+        get('result-meta').textContent = label + ' · ' +
+          new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium' }).format(new Date(playedAt));
+        get('metrics').replaceChildren(...values.map(([label, value]) => {
+          const group = document.createElement('div');
+          const term = document.createElement('dt');
+          const detail = document.createElement('dd');
+          term.textContent = label;
+          detail.textContent = value;
+          group.append(term, detail);
+          return group;
+        }));
+        get('comparison').textContent = (run.practice ? '연습 기록은 저장하지 않아요. ' : '') +
+          (best ? compare(result, best) : '비교할 이전 최고 기록이 없어요.');
+        get('record-badge').hidden = run.practice || Boolean(best && !better(result, best));
+        const history = (run.practice ? previous : [result, ...previous])
+          .filter(entry => entry.level === level).slice(0, 5).reverse();
+        get('no-history').hidden = history.length > 0;
+        const low = Math.min(0, ...history.map(entry => entry.score));
+        const high = Math.max(low + 1, ...history.map(entry => entry.score));
+        get('history').replaceChildren(...history.map((entry, index) => {
+          const item = document.createElement('li');
+          const label = document.createElement('span');
+          const track = document.createElement('span');
+          const bar = document.createElement('span');
+          const value = document.createElement('span');
+          label.textContent = (index + 1) + '회';
+          track.className = 'track';
+          track.setAttribute('aria-hidden', 'true');
+          bar.className = 'bar';
+          bar.style.width = ((entry.score - low) / (high - low) * 100) + '%';
+          value.textContent = formatScore(entry.score);
+          track.append(bar);
+          item.append(label, track, value);
+          return item;
+        }));
+        show('result', 'result-title');
+      }
+
+      const active = () => screen === 'play' && started !== null;
+      const signed = (value, digits = 0) => (value < 0 ? '−' : '+') + Math.abs(value).toFixed(digits);
+      const random = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
+
+      get('settings').addEventListener('submit', event => {
+        event.preventDefault();
+        const practice = get('practice').checked;
+        get('practice').checked = false;
+        begin({ level: Number(get('level').value), ...readOptions() }, practice);
+      });
+      get('pause').addEventListener('click', () => {
+        const resume = started === null;
+        if (resume) {
+          startClock();
+          onResume();
+        } else {
+          stop();
+          onStop();
+        }
+        get('activity').hidden = !resume;
+        get('paused').hidden = resume;
+        get('pause').textContent = resume ? '일시정지' : '계속하기';
+        get(resume ? 'activity' : 'paused').focus();
+      });
+      get('quit').addEventListener('click', () => {
+        stop();
+        onStop();
+        show('setup', 'level');
+      });
+      get('replay').addEventListener('click', () => begin(run.options, run.practice));
+      get('change').addEventListener('click', () => show('setup', 'level'));
+
+      const colors = [
+        ['빨강', '#B91C1C'], ['파랑', '#1E88E5'], ['초록', '#167447'],
+        ['노랑', '#8A6400'], ['주황', '#B74309'], ['검정', '#2B2622']
+      ];
+      const levels = [
+        { count: 20, colors: 3, mismatch: .3, limit: 0 },
+        { count: 30, colors: 4, mismatch: .5, limit: 0 },
+        { count: 30, colors: 4, mismatch: .6, limit: 3000 },
+        { count: 40, colors: 5, mismatch: .7, limit: 2500 },
+        { count: 40, colors: 6, mismatch: .7, limit: 2000 }
+      ];
+      const readOptions = () => ({});
+      const eligible = (entry, level) => entry.level === level;
+      const better = (a, b) => a.score > b.score;
+      const formatScore = score => score.toFixed(1) + '점';
+      const compare = (a, b) => '내 최고 대비 ' + signed(a.score - b.score, 1) + '점 (최고 ' + formatScore(b.score) + ')';
+      const onStop = () => {};
+      const onResume = () => {
+        if (run.switching) get('continue').focus();
+      };
+      const mean = values => values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
+      const msLabel = ms => ms === null ? '—' : Math.round(ms) + 'ms';
+
+      function initialize() {
+        const config = levels[run.options.level - 1];
+        run.config = config;
+        const flags = Array.from({ length: config.count }, (_, index) => index < Math.round(config.count * config.mismatch));
+        for (let index = flags.length - 1; index > 0; index -= 1) {
+          const other = random(0, index);
+          [flags[index], flags[other]] = [flags[other], flags[index]];
+        }
+        run.questions = flags.map(mismatch => {
+          const ink = random(0, config.colors - 1);
+          let word = ink;
+          if (mismatch) {
+            word = random(0, config.colors - 2);
+            if (word >= ink) word += 1;
+          }
+          return { ink, word, mismatch };
+        });
+        run.index = 0;
+        run.answers = [];
+        run.correct = 0;
+        run.switching = false;
+        get('switch').hidden = true;
+        get('question').hidden = false;
+        get('rule').textContent = '글자의 색을 고르세요.';
+        get('feedback').textContent = '';
+        get('colors').replaceChildren(...colors.slice(0, config.colors).map(([name, color], index) => {
+          const button = document.createElement('button');
+          const swatch = document.createElement('span');
+          button.type = 'button';
+          swatch.className = 'swatch';
+          swatch.style.background = color;
+          swatch.setAttribute('aria-hidden', 'true');
+          button.append(swatch, name + ' (' + (index + 1) + ')');
+          button.addEventListener('click', () => choose(index));
+          return button;
+        }));
+        question();
+      }
+
+      function question() {
+        const { ink, word } = run.questions[run.index];
+        get('word').textContent = colors[word][0];
+        get('word').style.color = colors[ink][1];
+        get('word').setAttribute('aria-label', '단어 ' + colors[word][0] + ', 글자색 ' + colors[ink][0]);
+        get('progress').textContent = (run.index + 1) + ' / ' + run.config.count;
+        run.questionStart = elapsed();
+      }
+
+      function update() {
+        const ms = elapsed() - run.questionStart;
+        const { limit } = run.config;
+        get('live-score').textContent = formatScore(score(mean(run.answers.filter(answer => answer.rt !== null).map(answer => answer.rt))));
+        get('clock').textContent = run.switching ? '대기 중' :
+          (limit ? Math.max(0, limit - ms) / 1000 : ms / 1000).toFixed(1) + '초';
+        if (!run.switching && limit && ms >= limit) record(null, null);
+      }
+
+      function choose(index) {
+        if (!active() || run.switching) return;
+        const rt = elapsed() - run.questionStart;
+        if (run.config.limit && rt >= run.config.limit) record(null, null);
+        else record(index, rt);
+      }
+
+      function record(choice, rt) {
+        const { ink, word, mismatch } = run.questions[run.index];
+        const target = meaningRule() ? word : ink;
+        const correct = choice === target;
+        if (correct) run.correct += 1;
+        run.answers.push({ correct, mismatch, rt });
+        get('feedback').textContent = correct ? '정답이에요.' :
+          (choice === null ? '시간 초과' : '오답') + ' · 정답 ' + colors[target][0];
+        run.index += 1;
+        if (run.index === run.config.count) {
+          complete();
+        } else if (meaningRule() && run.index === run.config.count / 2) {
+          run.switching = true;
+          get('rule').textContent = '규칙이 바뀌었어요.';
+          get('question').hidden = true;
+          get('switch').hidden = false;
+          get('continue').focus();
+        } else {
+          question();
+        }
+      }
+
+      function meaningRule() {
+        return run.options.level === 5 && run.index >= run.config.count / 2;
+      }
+
+      function score(averageRtMs) {
+        return run.correct * 100 - (averageRtMs ?? 0) / 10;
+      }
+
+      function complete() {
+        const answered = run.answers.filter(answer => answer.rt !== null);
+        const averageRtMs = mean(answered.map(answer => answer.rt));
+        const mismatched = mean(answered.filter(answer => answer.mismatch).map(answer => answer.rt));
+        const matched = mean(answered.filter(answer => !answer.mismatch).map(answer => answer.rt));
+        const interferenceMs = mismatched === null || matched === null ? null : mismatched - matched;
+        const accuracy = run.correct / run.config.count * 100;
+        const timeouts = run.answers.length - answered.length;
+        get('breakdown').textContent = run.config.count + '문항 중 정답 ' + run.correct + '개 · 시간 초과 ' +
+          timeouts + '회 · 반응시간은 응답한 문항 기준';
+        finish(score(averageRtMs), { accuracy, averageRtMs, interferenceMs, correct: run.correct, timeouts },
+          [['정확도', accuracy.toFixed(1) + '%'], ['평균 반응시간', msLabel(averageRtMs)], ['간섭 차이', msLabel(interferenceMs)]]);
+      }
+
+      get('continue').addEventListener('click', () => {
+        if (!active() || !run.switching) return;
+        run.switching = false;
+        get('switch').hidden = true;
+        get('question').hidden = false;
+        get('rule').textContent = '단어의 뜻을 고르세요.';
+        get('feedback').textContent = '';
+        question();
+        get('activity').focus();
+      });
+      document.addEventListener('keydown', event => {
+        if (!active() || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
+        const color = Number(event.key) - 1;
+        if (Number.isInteger(color) && color >= 0 && color < run.config.colors) {
+          event.preventDefault();
+          choose(color);
+        }
+      });
+    });
+  </script>
+</body>
+</html>

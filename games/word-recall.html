@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>단어 회상 | 두뇌 놀이터</title>
+  <link rel="stylesheet" href="../assets/css/common.css">
+  <script src="../assets/js/storage.js" defer></script>
+  <style>
+    main { padding-block: 1rem 1.75rem; }
+    h1, h2, p { margin-block: 0 .65rem; }
+    .panel { padding: clamp(10px, 3vw, 24px); background: var(--sand); border-radius: .85rem; }
+    .stack { display: grid; gap: .5rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
+    .check { min-height: 48px; display: flex; align-items: center; gap: .5rem; }
+    .check input { width: 1.25rem; height: 1.25rem; accent-color: var(--teal); }
+    select, input[type="text"], button, .button { min-height: 48px; }
+    select, input[type="text"] { width: 100%; min-width: 0; }
+    .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin: 0 0 .75rem; }
+    dd { margin: 0; font-weight: bold; font-size: 1.25rem; overflow-wrap: anywhere; }
+    dt { font-size: .9rem; }
+    progress, meter { accent-color: var(--teal); width: 100%; }
+    #countdown { text-align: center; padding-block: 2rem; font-size: 2rem; }
+    #activity { margin-block: .75rem; overflow-wrap: anywhere; }
+    #activity > * + * { margin-top: .5rem; }
+    #review { overflow-wrap: anywhere; }
+    .correct { color: #0f665e; }
+    .incorrect { color: #99400c; }
+    .review-table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+    .review-table th, .review-table td { text-align: left; padding: .25rem; border-bottom: 1px solid var(--cream); overflow-wrap: anywhere; }
+    .review-table th:last-child { width: 2rem; }
+    .history { padding-left: 1.25rem; }
+    .history li { display: list-item; margin-bottom: .35rem; }
+    .word-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .35rem; margin: 0; padding: 0; list-style: none; }
+    .word-list li { padding: .2rem; background: var(--cream); border-radius: .25rem; text-align: center; }
+  </style>
+</head>
+<body>
+  <header class="site-header"><div class="shell">
+    <a class="touch-link" href="../index.html">두뇌 놀이터</a>
+    <nav class="site-nav" aria-label="사이트 메뉴">
+      <a class="touch-link" href="../index.html">홈</a>
+      <a class="touch-link" href="../games.html">게임</a>
+      <a class="touch-link" href="../records.html">기록</a>
+    </nav>
+  </div></header>
+  <main class="shell">
+    <h1>단어 회상</h1>
+    <p id="memory" role="status" hidden>이 기록은 창을 닫으면 사라져요.</p>
+    <section id="setup" class="panel" aria-label="게임 설정">
+      <p id="description"></p>
+      <p id="tip"></p>
+      <form id="settings" class="stack">
+        <label for="level">난이도</label>
+        <select id="level"></select>
+        <label class="check"><input id="practice" type="checkbox"> 연습 1회 (기록 저장 안 함)</label>
+        <button class="primary" type="submit">시작</button>
+      </form>
+    </section>
+    <section id="countdown" class="panel" tabindex="-1" aria-label="카운트다운" hidden>
+      <span id="count" role="status"></span>
+    </section>
+    <section id="play" class="panel" aria-label="게임 진행" hidden>
+      <dl class="stats">
+        <div><dt>남은 시간</dt><dd id="clock">—</dd></div>
+        <div><dt>진행</dt><dd id="progress">—</dd></div>
+        <div><dt>점수</dt><dd id="live-score">0</dd></div>
+      </dl>
+      <progress id="time-bar" aria-label="남은 시간 비율" max="1" hidden></progress>
+      <p id="paused" role="status" hidden>일시정지 중이에요.</p>
+      <div id="activity" tabindex="-1"></div>
+      <div class="actions">
+        <button id="pause" type="button">일시정지</button>
+        <button id="quit" type="button">그만두기</button>
+      </div>
+    </section>
+    <section id="result" class="panel" aria-label="게임 결과" hidden>
+      <h2 id="result-title" tabindex="-1">결과</h2>
+      <p id="result-meta"></p>
+      <dl id="result-stats" class="stats"></dl>
+      <p id="comparison"></p>
+      <div id="review"></div>
+      <section id="trend" hidden><h3>같은 난이도 최근 5회</h3><ol id="history" class="history"></ol></section>
+      <div class="actions">
+        <button id="retry" class="primary" type="button">같은 설정으로 다시</button>
+        <button id="change" type="button">난이도 바꾸기</button>
+        <a class="button" href="../games.html">게임 목록</a>
+        <a class="button" href="../index.html">홈</a>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer"><div class="shell">의학적 효과를 보장하지 않는 놀이·기록 도구입니다.</div></footer>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      'use strict';
+
+      const game = 'wordrecall';
+      const unit = '점';
+      const get = id => document.getElementById(id);
+      const activity = get('activity');
+      const levelSelect = get('level');
+      const clock = get('clock');
+      const timeBar = get('time-bar');
+      let level, config, practice, score;
+      let interval, deadline, timerDuration, onExpire, remaining;
+      let paused = false;
+      let phase = 'setup';
+
+      get('description').textContent = BP.games[game].desc;
+      get('tip').textContent = '팁: ' + BP.games[game].tip;
+      for (const [value, label] of Object.entries(BP.levelLabels[game])) {
+        levelSelect.add(new Option(label, value));
+      }
+      const showMemory = () => { get('memory').hidden = !BP.isMemory; };
+      window.addEventListener('bp:memory', showMemory);
+      showMemory();
+
+      function show(name) {
+        phase = name;
+        for (const id of ['setup', 'countdown', 'play', 'result']) get(id).hidden = id !== name;
+      }
+
+      function element(tag, content, className) {
+        const node = document.createElement(tag);
+        if (content !== undefined) node.textContent = content;
+        if (className) node.className = className;
+        return node;
+      }
+
+      function button(label, action, className) {
+        const node = element('button', label, className);
+        node.type = 'button';
+        node.addEventListener('click', action);
+        return node;
+      }
+
+      function shuffle(values) {
+        const copy = Array.from(values);
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function stopTimer() {
+        clearInterval(interval);
+        onExpire = null;
+        clock.textContent = '—';
+        timeBar.hidden = true;
+      }
+
+      function tick() {
+        const left = Math.max(0, deadline - performance.now());
+        if (phase === 'countdown') {
+          get('count').textContent = Math.ceil(left / 1000);
+        } else {
+          clock.textContent = (left / 1000).toFixed(1) + '초';
+          timeBar.value = left / timerDuration;
+        }
+        if (left === 0) {
+          const next = onExpire;
+          stopTimer();
+          next();
+        }
+      }
+
+      function timer(seconds, next) {
+        stopTimer();
+        if (!seconds) return;
+        timerDuration = seconds * 1000;
+        deadline = performance.now() + timerDuration;
+        onExpire = next;
+        timeBar.hidden = phase !== 'play';
+        interval = setInterval(tick, 40);
+        tick();
+      }
+
+      get('pause').addEventListener('click', () => {
+        paused = !paused;
+        get('pause').textContent = paused ? '계속하기' : '일시정지';
+        get('paused').hidden = !paused;
+        activity.hidden = paused;
+        if (paused && onExpire) {
+          remaining = Math.max(0, deadline - performance.now());
+          clearInterval(interval);
+        } else if (onExpire) {
+          deadline = performance.now() + remaining;
+          interval = setInterval(tick, 40);
+          tick();
+        }
+      });
+
+      function setup() {
+        stopTimer();
+        activity.replaceChildren();
+        show('setup');
+        levelSelect.focus();
+      }
+
+      function start() {
+        level = Number(levelSelect.value);
+        config = BP.levelDetails[game][level - 1];
+        practice = get('practice').checked;
+        score = 0;
+        paused = false;
+        activity.hidden = false;
+        get('paused').hidden = true;
+        get('pause').textContent = '일시정지';
+        get('live-score').textContent = score + unit;
+        show('countdown');
+        get('countdown').focus();
+        timer(3, () => {
+          show('play');
+          activity.focus();
+          begin();
+        });
+      }
+
+      function addScore(points) {
+        score += points;
+        get('live-score').textContent = score + unit;
+      }
+
+      function finish(metrics, stats, review) {
+        if (phase !== 'play') return;
+        stopTimer();
+        const best = BP.best(game, level);
+        if (!practice) BP.save({ game, level, options: {}, metrics, score });
+        get('result-meta').textContent = BP.levelLabels[game][level] + ' · ' +
+          new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium' }).format(new Date());
+        get('result-stats').replaceChildren(...[['점수', score + unit], ...stats].map(([label, value]) => {
+          const stat = element('div');
+          stat.append(element('dt', label), element('dd', value));
+          return stat;
+        }));
+        const delta = best ? score - best.score : 0;
+        get('comparison').textContent = practice ? '연습 기록은 저장하지 않아요.' :
+          (!best ? '첫 기록이에요.' : (delta > 0 ? '신기록! ' : '') +
+            '이전 최고 ' + best.score + unit + ' · 차이 ' + (delta > 0 ? '+' : '') + delta + unit);
+        get('review').replaceChildren(review);
+        const history = BP.recent(game, level);
+        const max = Math.max(1, ...history.map(entry => entry.score));
+        get('trend').hidden = !history.length;
+        get('history').replaceChildren(...history.map(entry => {
+          const item = element('li', entry.score + unit);
+          const bar = element('meter');
+          bar.max = max;
+          bar.value = entry.score;
+          bar.setAttribute('aria-label', entry.score + unit);
+          item.append(bar);
+          return item;
+        }));
+        show('result');
+        get('result-title').focus();
+      }
+
+      get('settings').addEventListener('submit', event => {
+        event.preventDefault();
+        start();
+      });
+      get('retry').addEventListener('click', start);
+      get('change').addEventListener('click', setup);
+      get('quit').addEventListener('click', setup);
+
+      const wordGroups = [
+        '수건 비누 칫솔 치약 대야 면도기 거울 세제 샴푸 욕조',
+        '국자 그릇 냄비 도마 칼집 행주 주전자 접시 찻잔 뚜껑',
+        '사과 복숭아 바나나 수박 포도 자두 참외 유자 딸기 살구',
+        '감자 오이 양파 무청 당근 배추 상추 호박 고추 열무',
+        '책상 의자 소파 침대 서랍 식탁 장롱 선반 탁자 책장',
+        '까치 참새 제비 비둘기 독수리 타조 기러기 오리 펭귄 공작',
+        '구두 양말 바지 치마 외투 조끼 셔츠 장갑 모자 손수건',
+        '버스 기차 택시 선박 트럭 자동차 마차 지하철 비행기 썰매',
+        '연필 지우개 공책 수첩 필통 색종이 종이 책갈피 볼펜 붓통',
+        '강물 바다 호수 냇물 파도 샘물 폭포 빗물 이슬 안개',
+        '지갑 시계 열쇠 가방 전화기 부채 이어폰 우산 안경 배낭',
+        '모래 자갈 바위 흙길 언덕 동굴 골짜기 화산 들판 봉우리',
+        '밤나무 소나무 느티 대나무 버들 잣나무 참나무 단풍 오동 전나무',
+        '강아지 고양이 토끼 말벌 너구리 다람쥐 여우 기린 사슴 악어',
+        '김밥 떡국 만두 된장 국수 주먹밥 약과 인절미 두부 군밤',
+        '장미 매화 동백 수선화 진달래 개나리 목련 백합 민들레 들국화',
+        '가위 망치 톱날 못통 사다리 연장통 송곳 줄자 손전등 드릴',
+        '은행 극장 병원 시장 학교 약국 놀이터 도서관 우체국 정류장',
+        '피아노 기타 북채 장구 나팔 소고 실로폰 오르간 단소 거문고',
+        '별빛 달빛 햇살 구름 천둥 서리 눈송이 돌풍 먹구름 무지개'
+      ].map(group => group.split(' '));
+
+      let words, guesses;
+
+      function begin() {
+        words = [];
+        guesses = new Set();
+        const groups = wordGroups.map(shuffle);
+        let previousGroup;
+        while (words.length < config.count) {
+          const order = shuffle(groups);
+          if (order[0] === previousGroup) {
+            [order[0], order[1]] = [order[1], order[0]];
+          }
+          for (const group of order.slice(0, config.count - words.length)) {
+            words.push(group.pop());
+            previousGroup = group;
+          }
+        }
+
+        get('progress').textContent = '암기';
+        const list = element('ul', undefined, 'word-list');
+        list.append(...words.map(word => element('li', word)));
+        activity.replaceChildren(list, button('준비됐어요', recall, 'primary'));
+        timer(config.study, recall);
+      }
+
+      function recall() {
+        get('progress').textContent = '회상';
+        const guessesList = element('div', undefined, 'actions');
+        const form = answerForm('기억나는 단어', '추가', (value, input) => {
+          add(value);
+          input.value = '';
+          input.focus();
+        });
+        function add(value) {
+          if (!value || guesses.has(value)) return;
+          guesses.add(value);
+          const chip = button(value + ' ×', () => {
+            guesses.delete(value);
+            chip.remove();
+            form.querySelector('input').focus();
+          });
+          chip.setAttribute('aria-label', value + ' 삭제');
+          guessesList.append(chip);
+        }
+
+        const end = button('끝내기', () => {
+          add(form.querySelector('input').value.trim().normalize('NFC'));
+          grade();
+        });
+        activity.replaceChildren(form, guessesList, end);
+        form.querySelector('input').focus();
+        timer(config.answer, grade);
+      }
+
+      function grade() {
+        const recalled = words.filter(word => guesses.has(word)).length;
+        const total = words.length;
+        const wrongWords = [...guesses].filter(word => !words.includes(word));
+        const wrong = wrongWords.length;
+        const accuracy = recalled / total * 100;
+        addScore(Math.max(0, recalled * 10 - wrong * 3));
+        const review = element('div');
+        const list = element('ul', undefined, 'word-list');
+        for (const word of words) {
+          const hit = guesses.has(word);
+          list.append(element('li', (hit ? '✓ ' : '✗ ') + word, hit ? 'correct' : 'incorrect'));
+        }
+        review.append(element('h3', '출제 단어'), list,
+          element('p', '오답 ' + (wrongWords.join(', ') || '없음')));
+        finish({ recalled, total, wrong, accuracy },
+          [['회상', recalled + ' / ' + total], ['정확도', accuracy.toFixed(1) + '%']], review);
+      }
+
+      function answerForm(label, submitLabel, onAnswer) {
+        const form = element('form', undefined, 'stack');
+        const caption = element('label', label);
+        caption.htmlFor = 'answer';
+        const input = element('input');
+        input.id = 'answer';
+        input.type = 'text';
+        input.autocomplete = 'off';
+        input.spellcheck = false;
+        const submit = element('button', submitLabel, 'primary');
+        submit.type = 'submit';
+        let composing = false;
+        input.addEventListener('compositionstart', () => { composing = true; });
+        input.addEventListener('compositionend', () => { composing = false; });
+        input.addEventListener('keydown', event => {
+          if (event.key === 'Enter' && (composing || event.isComposing || event.keyCode === 229)) {
+            event.preventDefault();
+          }
+        });
+        form.addEventListener('submit', event => {
+          event.preventDefault();
+          if (!composing && !paused) onAnswer(input.value.trim().normalize('NFC'), input);
+        });
+        form.append(caption, input, submit);
+        return form;
+      }
+    });
+  </script>
+</body>
+</html>

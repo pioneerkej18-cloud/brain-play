@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>플랭커 과제 | 두뇌 놀이터</title>
+  <link rel="stylesheet" href="../assets/css/common.css">
+  <script src="../assets/js/storage.js" defer></script>
+  <style>
+    main { padding-block: 1rem 1.75rem; }
+    h1, h2, p { margin-block: 0 .65rem; }
+    h1 { font-size: clamp(1.75rem, 6vw, 2.5rem); }
+    .panel { padding: clamp(10px, 3vw, 24px); background: var(--sand); border-radius: .85rem; }
+    form { display: grid; gap: .4rem; margin-top: 1rem; }
+    ol { padding-inline-start: 1.4rem; }
+    .check { display: flex; align-items: center; gap: .5rem; min-height: 48px; cursor: pointer; }
+    .check input { width: 1.25rem; height: 1.25rem; accent-color: var(--teal); }
+    .count, .stimulus { text-align: center; font-size: clamp(2rem, 9vw, 3.5rem); font-weight: bold; }
+    .count { padding-block: 2rem; }
+    .actions, .stats { display: flex; gap: .5rem; }
+    .actions > *, .stats > * { flex: 1; min-width: 0; }
+    .actions > * { text-align: center; }
+    .stats { margin: 0 0 .75rem; }
+    dt { font-size: .85rem; }
+    dd { margin: 0; font-size: clamp(1rem, 4.8vw, 1.65rem); font-weight: bold; font-variant-numeric: tabular-nums; }
+    .controls { display: grid; gap: .4rem; margin-block: .75rem; }
+    .badge { display: inline-block; background: var(--teal); color: white; padding: .15rem .5rem; border-radius: .4rem; }
+    .history { list-style: none; padding: 0; }
+    .history li { display: grid; grid-template-columns: 2.25em 1fr auto; align-items: center; gap: .5rem; margin-block: .4rem; }
+    .track { background: var(--cream); border-radius: .3rem; }
+    .bar { display: block; height: .65rem; background: var(--teal); border-radius: inherit; }
+    @media (max-width: 600px) { #result .actions { flex-direction: column; } }
+    .arrows { display: flex; justify-content: center; gap: .05em; min-height: 1.6em; font-size: clamp(1.6rem, 8vw, 3.2rem); }
+    .arrows span { width: 1em; }
+    #feedback { min-height: 1.55em; }
+    #activity { margin-bottom: .75rem; }
+  </style>
+</head>
+<body>
+  <header class="site-header"><div class="shell">
+    <a class="touch-link" href="../index.html">두뇌 놀이터</a>
+    <nav class="site-nav" aria-label="사이트 메뉴">
+      <a class="touch-link" href="../index.html">홈</a>
+      <a class="touch-link" href="../games.html">게임</a>
+      <a class="touch-link" href="../records.html">기록</a>
+    </nav>
+  </div></header>
+  <main class="shell">
+    <h1>플랭커 과제</h1>
+    <p id="memory" role="status" hidden>이 기록은 창을 닫으면 사라져요.</p>
+    <section id="setup" class="panel" aria-label="게임 설정">
+      <ol>
+        <li>화살표 줄에서 가운데 화살표만 봐요.</li>
+        <li>화면 버튼이나 키보드 ←/→로 가운데 화살표의 방향을 골라요.</li>
+        <li>제한시간이 있는 단계에서는 시간 초과도 오답으로 세요.</li>
+      </ol>
+      <form id="settings">
+        <label for="level">난이도</label>
+        <select id="level">
+          <option value="1">1 입문 · 20문항 · 시간 제한 없음</option>
+          <option value="2">2 쉬움 · 30문항 · 2초</option>
+          <option value="3">3 보통 · 30문항 · 1.5초</option>
+          <option value="4">4 어려움 · 40문항 · 1.2초</option>
+          <option value="5">5 도전 · 40문항 · 1초 · 중립 포함</option>
+        </select>
+        <label class="check"><input type="checkbox" id="practice"> 연습 1회 (기록 저장 안 함)</label>
+        <button class="primary" type="submit">시작</button>
+      </form>
+    </section>
+    <section id="countdown" class="panel count" tabindex="-1" aria-label="카운트다운" hidden>
+      <div id="count" role="status"></div>
+    </section>
+    <section id="play" class="panel" aria-label="게임 진행" hidden>
+      <dl class="stats">
+        <div><dt>남은 시간</dt><dd id="clock"></dd></div>
+        <div><dt>진행</dt><dd id="progress"></dd></div>
+        <div><dt>점수</dt><dd id="live-score"></dd></div>
+      </dl>
+      <p id="paused" tabindex="-1" hidden>일시정지 중이에요.</p>
+      <div id="activity" tabindex="-1">
+        <p id="arrows" class="stimulus arrows" role="img" aria-label="화살표"></p>
+        <p id="feedback" role="status"></p>
+        <div class="actions">
+          <button id="left" type="button">◀ 왼쪽</button>
+          <button id="right" type="button">오른쪽 ▶</button>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="pause" type="button">일시정지</button>
+        <button id="quit" type="button">그만두기</button>
+      </div>
+    </section>
+    <section id="result" class="panel" aria-label="게임 결과" hidden>
+      <h2 id="result-title" tabindex="-1">플랭커 과제 결과</h2>
+      <p id="result-meta"></p>
+      <dl id="metrics" class="stats"></dl>
+      <p id="breakdown"></p>
+
+      <p id="comparison"></p>
+      <p id="record-badge" class="badge" hidden>신기록</p>
+      <h3 id="history-title">같은 난이도 최근 5회</h3>
+      <p id="no-history" hidden>저장된 기록이 없어요.</p>
+      <ol id="history" class="history" aria-label="오래된 기록부터 표시"></ol>
+      <div class="actions">
+        <button id="replay" class="primary" type="button">같은 설정으로 다시</button>
+        <button id="change" type="button">난이도 바꾸기</button>
+        <a class="button" href="../games.html">게임 목록</a>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer"><div class="shell">
+    <p>의학적 효과를 보장하지 않는 놀이·기록 도구입니다.</p>
+    <p>기기를 바꾸면 기록이 이어지지 않아요. <a class="touch-link" href="../records.html">기록 내보내기·가져오기</a></p>
+  </div></footer>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      'use strict';
+
+      const game = 'flanker';
+      const get = id => document.getElementById(id);
+      const screens = ['setup', 'countdown', 'play', 'result'];
+      let screen = 'setup';
+      let run;
+      let ticker;
+      let started = null;
+      let accrued = 0;
+
+      get('memory').hidden = !BP.isMemory;
+      window.addEventListener('bp:memory', () => { get('memory').hidden = false; });
+
+      function show(next, focus) {
+        screen = next;
+        screens.forEach(id => { get(id).hidden = id !== next; });
+        get(focus).focus();
+      }
+
+      function elapsed() {
+        return accrued + (started === null ? 0 : performance.now() - started);
+      }
+
+      function stop() {
+        accrued = elapsed();
+        started = null;
+        clearInterval(ticker);
+      }
+
+      function startClock() {
+        started = performance.now();
+        ticker = setInterval(update, 40);
+      }
+
+      function begin(options, practice) {
+        run = { options, practice };
+        accrued = 0;
+        untimed();
+        let count = 3;
+        get('count').textContent = count;
+        show('countdown', 'countdown');
+        ticker = setInterval(() => {
+          count -= 1;
+          if (count > 0) {
+            get('count').textContent = count;
+            return;
+          }
+          clearInterval(ticker);
+          get('activity').hidden = false;
+          get('paused').hidden = true;
+          get('pause').textContent = '일시정지';
+          startClock();
+          initialize();
+          show('play', 'activity');
+          update();
+        }, 1000);
+      }
+
+      function finish(score, metrics, values) {
+        if (!active()) return;
+        stop();
+        untimed();
+        const { level, ...options } = run.options;
+        const playedAt = new Date().toISOString();
+        const previous = BP.list({ game, level });
+        const best = previous.reduce((top, entry) => !top || better(entry, top) ? entry : top, null);
+        const result = { game, level, options, score, metrics, playedAt };
+        if (!run.practice) BP.save(result);
+
+        const label = [...get('level').options].find(option => Number(option.value) === level).textContent;
+        get('result-meta').textContent = label + ' · ' +
+          new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium' }).format(new Date(playedAt));
+        get('metrics').replaceChildren(...values.map(([label, value]) => {
+          const group = document.createElement('div');
+          const term = document.createElement('dt');
+          const detail = document.createElement('dd');
+          term.textContent = label;
+          detail.textContent = value;
+          group.append(term, detail);
+          return group;
+        }));
+        get('comparison').textContent = (run.practice ? '연습 기록은 저장하지 않아요. ' : '') +
+          (best ? compare(result, best) : '비교할 이전 최고 기록이 없어요.');
+        get('record-badge').hidden = run.practice || Boolean(best && !better(result, best));
+        const history = (run.practice ? previous : [result, ...previous]).slice(0, 5).reverse();
+        get('no-history').hidden = history.length > 0;
+        const low = Math.min(0, ...history.map(entry => entry.score));
+        const high = Math.max(low + 1, ...history.map(entry => entry.score));
+        get('history').replaceChildren(...history.map((entry, index) => {
+          const item = document.createElement('li');
+          const label = document.createElement('span');
+          const track = document.createElement('span');
+          const bar = document.createElement('span');
+          const value = document.createElement('span');
+          label.textContent = (index + 1) + '회';
+          track.className = 'track';
+          track.setAttribute('aria-hidden', 'true');
+          bar.className = 'bar';
+          bar.style.width = ((entry.score - low) / (high - low) * 100) + '%';
+          value.textContent = formatScore(entry.score);
+          track.append(bar);
+          item.append(label, track, value);
+          return item;
+        }));
+        show('result', 'result-title');
+      }
+
+      const signed = (value, digits = 0) => (value < 0 ? '−' : '+') + Math.abs(value).toFixed(digits);
+      get('settings').addEventListener('submit', event => {
+        event.preventDefault();
+        const practice = get('practice').checked;
+        get('practice').checked = false;
+        begin({ level: Number(get('level').value), ...readOptions() }, practice);
+      });
+      get('pause').addEventListener('click', () => {
+        const resume = started === null;
+        if (resume) {
+          startClock();
+          update();
+        } else {
+          stop();
+        }
+        get('activity').hidden = !resume;
+        get('paused').hidden = resume;
+        get('pause').textContent = resume ? '일시정지' : '계속하기';
+        get(resume ? 'activity' : 'paused').focus();
+      });
+      get('quit').addEventListener('click', () => {
+        stop();
+        untimed();
+        show('setup', 'level');
+      });
+      get('replay').addEventListener('click', () => begin(run.options, run.practice));
+      get('change').addEventListener('click', () => show('setup', 'level'));
+
+
+      const random = count => Math.floor(Math.random() * count);
+      const active = () => screen === 'play' && started !== null;
+      let deadline = Infinity;
+      let nextPhase;
+
+      function wait(duration, callback) {
+        deadline = elapsed() + duration;
+        nextPhase = callback;
+      }
+
+      function untimed() {
+        deadline = Infinity;
+        nextPhase = null;
+      }
+
+      function remaining() {
+        return Math.max(0, deadline - elapsed());
+      }
+
+      function update() {
+        if (!active()) return;
+        if (nextPhase && remaining() === 0) {
+          const advance = nextPhase;
+          untimed();
+          advance();
+        }
+        if (active()) get('clock').textContent = Number.isFinite(deadline) ? Math.ceil(remaining() / 1000) + '초' : '—';
+      }
+
+      function setHUD(progress, score) {
+        get('progress').textContent = progress;
+        get('live-score').textContent = score;
+      }
+
+      function feedback(message) {
+        get('feedback').textContent = message;
+      }
+
+
+      const better = (a, b) => a.score > b.score;
+      const compare = (a, b) => '내 최고 대비 ' + signed(a.score - b.score, 1) + '점' +
+        ' (최고 ' + formatScore(b.score) + ')';
+
+      const readOptions = () => ({});
+      const formatScore = score => score.toFixed(1) + '점';
+      const levels = [[20, 6, 0, 0, 5], [30, 15, 0, 2000, 5], [30, 18, 0, 1500, 5],
+        [40, 24, 0, 1200, 7], [40, 28, 4, 1000, 7]];
+      const arrow = direction => direction === 'left' ? '←' : '→';
+
+      function schedule(count, mismatch, neutral) {
+        const counts = { match: count - mismatch - neutral, mismatch, neutral };
+        const order = [];
+        let last;
+        let streak = 0;
+        while (order.length < count) {
+          const choices = [];
+          for (const condition of Object.keys(counts)) {
+            if (!counts[condition] || (condition === last && streak === 3)) continue;
+            const nextStreak = condition === last ? streak + 1 : 1;
+            const others = count - order.length - 1;
+            // Each other condition can separate blocks of at most three.
+            const feasible = Object.keys(counts).every(key => {
+              const left = counts[key] - Number(key === condition);
+              return left <= 3 * (others - left + 1) - (key === condition ? nextStreak : 0);
+            });
+            if (feasible) choices.push(condition);
+          }
+          const condition = choices[random(choices.length)];
+          counts[condition] -= 1;
+          streak = condition === last ? streak + 1 : 1;
+          last = condition;
+          order.push(condition);
+        }
+        return order;
+      }
+
+      function initialize() {
+        const [count, mismatch, neutral, limit, size] = levels[run.options.level - 1];
+        Object.assign(run, { order: schedule(count, mismatch, neutral), count, limit, size, correct: 0, answers: [] });
+        feedback('가운데 화살표의 방향을 골라요.');
+        question();
+      }
+
+      function question() {
+        run.condition = run.order[run.answers.length];
+        run.direction = random(2) ? 'left' : 'right';
+        const target = arrow(run.direction);
+        const flank = run.condition === 'neutral' ? '—' : run.condition === 'match' ? target :
+          arrow(run.direction === 'left' ? 'right' : 'left');
+        const row = Array.from({ length: run.size }, (_, i) => i === (run.size - 1) / 2 ? target : flank);
+        const arrows = get('arrows');
+        arrows.replaceChildren(...row.map(symbol => {
+          const span = document.createElement('span');
+          span.textContent = symbol;
+          return span;
+        }));
+        arrows.setAttribute('aria-label', row.map(symbol => ({ '←': '왼쪽', '→': '오른쪽', '—': '선' })[symbol]).join(', '));
+        setHUD((run.answers.length + 1) + ' / ' + run.count, run.correct + '개 정답');
+        run.shownAt = elapsed();
+        if (run.limit) wait(run.limit, () => answer(null));
+      }
+
+      function answer(direction) {
+        if (!active()) return;
+        const rt = elapsed() - run.shownAt;
+        if (run.limit && rt >= run.limit) direction = null;
+        untimed();
+        const correct = direction === run.direction;
+        run.correct += Number(correct);
+        run.answers.push({ condition: run.condition, rt: direction === null ? null : rt });
+        feedback(direction === null ? '시간 초과예요.' : correct ? '정답이에요.' : '방향이 달라요.');
+        if (run.answers.length < run.count) question();
+        else complete();
+      }
+
+      function complete() {
+        const answered = run.answers.filter(item => item.rt !== null);
+        const mean = samples => samples.length ? samples.reduce((sum, item) => sum + item.rt, 0) / samples.length : null;
+        const averageRtMs = mean(answered);
+        const match = mean(answered.filter(item => item.condition === 'match'));
+        const mismatch = mean(answered.filter(item => item.condition === 'mismatch'));
+        const interferenceMs = match === null || mismatch === null ? null : mismatch - match;
+        const { correct, count } = run;
+        const accuracy = 100 * correct / count;
+        const timeouts = count - answered.length;
+        const ms = value => value === null ? '—' : Math.round(value) + ' ms';
+        get('breakdown').textContent = count + '문항 중 정답 ' + correct + '개 · 시간 초과 ' + timeouts +
+          '회 · 반응시간은 응답한 문항 기준';
+        finish(correct * 100 - (averageRtMs ?? 0) / 10, { accuracy, averageRtMs, interferenceMs, correct, timeouts },
+          [['정확도', accuracy.toFixed(0) + '%'], ['평균 반응시간', ms(averageRtMs)], ['간섭 차이', ms(interferenceMs)]]);
+      }
+
+      get('left').addEventListener('click', () => answer('left'));
+      get('right').addEventListener('click', () => answer('right'));
+      document.addEventListener('keydown', event => {
+        if (!active() || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+        const direction = { ArrowLeft: 'left', ArrowRight: 'right' }[event.key];
+        if (!direction) return;
+        event.preventDefault();
+        if (!event.repeat) answer(direction);
+      });
+    });
+  </script>
+</body>
+</html>

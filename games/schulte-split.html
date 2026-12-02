@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>슐테 분할판 | 두뇌 놀이터</title>
+  <link rel="stylesheet" href="../assets/css/common.css">
+  <script src="../assets/js/storage.js" defer></script>
+  <style>
+    main { padding-block: 1rem 1.75rem; }
+    h1, h2, p { margin-block: 0 .65rem; }
+    h1 { font-size: clamp(1.65rem, 6vw, 2.5rem); }
+    .panel { padding: 10px; background: var(--sand); border-radius: .85rem; }
+    form, .stack { display: grid; gap: .5rem; }
+    form label { min-height: 48px; display: flex; align-items: center; gap: .4rem; }
+    select { width: 100%; padding-inline: .45rem; }
+    input { accent-color: var(--teal); }
+    .actions, .stats { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .75rem; }
+    .actions > *, .stats > * { flex: 1 1 auto; }
+    .stats strong { display: block; font-size: 1.45rem; }
+    .badge { background: var(--teal); color: white; padding: .2rem .5rem; border-radius: .35rem; }
+    #count { font-size: 2.5rem; font-weight: bold; }
+    #history { list-style: none; padding: 0; }
+    #history li { display: grid; grid-template-columns: 1fr auto; gap: .5rem; align-items: center; }
+    .bar { height: .65rem; border-radius: .3rem; background: var(--teal); }
+    @media (max-width: 600px) { #result .actions { flex-direction: column; } }
+
+    .board-wrap { container-type: inline-size; }
+    .board { --gap: 14px; display: grid; grid-template-columns: 1fr var(--gap) 1fr; align-items: center; max-width: 100%; }
+    .board[data-gap="중간"] { --gap: 30px; }
+    .board[data-gap="넓음"] { --gap: 60px; }
+    .grid { display: grid; grid-template-columns: repeat(var(--size), minmax(48px, 1fr)); gap: 2px; }
+    .cell { padding: 0; aspect-ratio: 1; min-width: 48px; font-weight: bold; }
+    .found { opacity: .55; text-decoration: line-through; }
+    .dot { text-align: center; font-size: .72rem; }
+    .wrong { outline: 2px solid var(--orange); outline-offset: -3px; animation: shake .3s ease; }
+    @keyframes shake { 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
+    @container (width < 556px) {
+      .board[data-size="5"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto var(--gap) auto; }
+    }
+    @container (width < 426px) {
+      .board[data-size="4"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto var(--gap) auto; }
+    }
+    @container (width < 310px) {
+      .board[data-size="3"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto var(--gap) auto; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell">
+      <a class="touch-link" href="../index.html">두뇌 놀이터</a>
+      <nav class="site-nav" aria-label="사이트 메뉴">
+        <a class="touch-link" href="../index.html">홈</a>
+        <a class="touch-link" href="../games.html">게임</a>
+        <a class="touch-link" href="../records.html">기록</a>
+      </nav>
+    </div>
+  </header>
+  <main class="shell">
+    <h1>슐테 분할판</h1>
+    <p id="memory" role="status" hidden>이 기록은 창을 닫으면 사라져요.</p>
+    <section id="setup" class="panel" aria-labelledby="setup-title">
+      <h2 id="setup-title" tabindex="-1">게임 설정</h2>
+      <p id="description"></p>
+      <p>가운데 점을 기준으로 양쪽 판에서 다음 숫자를 찾아요. 틀린 칸을 누를 때마다 기록 시간에 1초가 더해져요.</p>
+      <p id="tip"></p>
+      <form id="settings">
+        <label for="level">난이도</label>
+        <select id="level"></select>
+        <label><input type="checkbox" id="practice"> 연습 1회 (기록 저장 안 함)</label>
+        <button class="primary" type="submit">시작</button>
+      </form>
+    </section>
+    <section id="countdown" class="panel" aria-labelledby="countdown-title" hidden>
+      <h2 id="countdown-title" tabindex="-1">곧 시작해요</h2>
+      <p id="count" role="status"></p>
+      <button id="cancel" type="button">그만두기</button>
+    </section>
+    <section id="play" class="panel" aria-labelledby="play-title" hidden>
+      <h2 id="play-title" tabindex="-1">게임 진행</h2>
+      <div id="play-content">
+        <div class="stats">
+          <div><strong id="clock">0.00초</strong>기록 시간</div>
+          <div><strong id="target"></strong>찾을 숫자</div>
+          <div><strong id="errors">0</strong>오클릭</div>
+        </div>
+        <div class="board-wrap">
+          <div id="board" class="board">
+            <div id="first" class="grid" role="group" aria-label="첫 번째 숫자판"></div>
+            <span class="dot" aria-label="응시점" role="img">●</span>
+            <div id="second" class="grid" role="group" aria-label="두 번째 숫자판"></div>
+          </div>
+        </div>
+      </div>
+      <p id="paused" role="status" hidden>일시정지 중이에요.</p>
+      <div class="actions">
+        <button id="pause" type="button" aria-pressed="false">일시정지</button>
+        <button id="quit" type="button">그만두기</button>
+      </div>
+    </section>
+    <section id="result" class="panel" aria-labelledby="result-title" hidden>
+      <h2 id="result-title" tabindex="-1">슐테 분할판 결과</h2>
+      <p id="result-meta"></p>
+      <div id="summary" class="stats"></div>
+      <p id="comparison"></p>
+      <p><span id="badge" class="badge" hidden>신기록</span></p>
+      <div id="review"></div>
+      <h3>같은 난이도 최근 5회</h3>
+      <p id="history-empty" hidden>저장된 기록이 없어요.</p>
+      <ol id="history" aria-label="오래된 기록부터 표시"></ol>
+      <div class="actions">
+        <button id="replay" class="primary" type="button">같은 설정으로 다시</button>
+        <button id="change" type="button">난이도 바꾸기</button>
+        <a class="button" href="../games.html">게임 목록</a>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="shell">
+      <p>의학적 효과를 보장하지 않는 놀이·기록 도구입니다.</p>
+      <p>기기를 바꾸면 기록이 이어지지 않아요. <a class="touch-link" href="../records.html">기록 내보내기·가져오기</a></p>
+    </div>
+  </footer>
+  <script>
+  window.addEventListener('DOMContentLoaded', () => {
+    'use strict';
+    const gameId = 'schultesplit';
+
+    const $ = id => document.getElementById(id);
+    const game = BP.games[gameId];
+    const levels = BP.levelDetails[gameId];
+    const labels = BP.levelLabels[gameId];
+    let level, config, practice, timer, countdownEnd;
+    const shuffle = values => {
+      const result = [...values];
+      for (let i = result.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [result[i], result[j]] = [result[j], result[i]];
+      }
+      return result;
+    };
+    function show(id) {
+      for (const panel of ['setup', 'countdown', 'play', 'result']) $(panel).hidden = panel !== id;
+      $(id + '-title').focus();
+    }
+    function start() {
+      level = Number($('level').value);
+      config = levels[level - 1];
+      practice = $('practice').checked;
+      show('countdown');
+      countdownEnd = performance.now() + 3000;
+      function tick() {
+        const left = countdownEnd - performance.now();
+        if (left <= 0) {
+          show('play');
+          begin();
+          return;
+        }
+        $('count').textContent = Math.ceil(left / 1000);
+        timer = setTimeout(tick, left % 1000 || 1000);
+      }
+      tick();
+    }
+    let pausedAt;
+    function setPaused(paused) {
+      $('play-content').hidden = paused;
+      $('paused').hidden = !paused;
+      $('pause').textContent = paused ? '계속하기' : '일시정지';
+      $('pause').setAttribute('aria-pressed', String(paused));
+    }
+    $('pause').onclick = () => {
+      if (pausedAt === undefined) {
+        pausedAt = performance.now();
+        clearTimeout(timer);
+        setPaused(true);
+      } else {
+        const duration = performance.now() - pausedAt;
+        pausedAt = undefined;
+        setPaused(false);
+        resume(duration);
+      }
+    };
+    const seconds = value => (value / 1000).toFixed(2) + '초';
+    const format = value => gameId === 'schultesplit' ? seconds(value) : value + '점';
+    function finish(score, metrics, summary, options = {}) {
+      clearTimeout(timer);
+      const prior = BP.best(gameId, level);
+      const direction = gameId === 'schultesplit' ? -1 : 1;
+      if (!practice) BP.save({ game: gameId, level, options, score, metrics });
+      const change = prior && direction * (score - prior.score);
+      $('badge').hidden = practice || (prior && change <= 0);
+      $('result-meta').textContent = labels[level] + ' · ' + new Date().toLocaleDateString('ko-KR') +
+        (practice ? ' · 연습 (저장 안 함)' : '');
+      $('summary').replaceChildren(...summary.map(([label, value]) => {
+        const block = document.createElement('div');
+        const title = document.createElement('strong');
+        title.textContent = value;
+        block.append(title, label);
+        return block;
+      }));
+      $('comparison').textContent = !practice && prior
+        ? '이전 최고 기록 대비 ' + (score === prior.score ? '같아요.' :
+          (score > prior.score ? '+' : '−') + format(Math.abs(score - prior.score)))
+        : '';
+      const history = BP.recent(gameId, level).reverse();
+      const max = Math.max(1, ...history.map(entry => entry.score));
+      $('history').replaceChildren(...history.map(({ score: value }) => {
+        const row = document.createElement('li');
+        const bar = document.createElement('span');
+        bar.className = 'bar';
+        bar.style.width = (value / max * 100) + '%';
+        row.append(bar, format(value));
+        return row;
+      }));
+      $('history-empty').hidden = history.length > 0;
+      $('memory').hidden = !BP.isMemory;
+      show('result');
+    }
+    function reset() {
+      clearTimeout(timer);
+      show('setup');
+    }
+    $('description').textContent = game.desc;
+    $('tip').textContent = '팁: ' + game.tip;
+    for (const [value, label] of Object.entries(labels)) $('level').add(new Option(label, value));
+    $('settings').addEventListener('submit', event => {
+      event.preventDefault();
+      start();
+    });
+    $('replay').onclick = start;
+    $('change').onclick = reset;
+    $('cancel').onclick = $('quit').onclick = reset;
+    $('memory').hidden = !BP.isMemory;
+    window.addEventListener('bp:memory', () => { $('memory').hidden = false; });
+
+    let started, errors, target, total;
+
+    function begin() {
+      pausedAt = undefined;
+      setPaused(false);
+      const { size, gap } = config;
+      total = size ** 2 * 2;
+      errors = 0;
+      target = 1;
+      $('board').dataset.size = size;
+      $('board').dataset.gap = gap;
+      $('board').style.setProperty('--size', size);
+      const numbers = shuffle(Array.from({ length: total }, (_, index) => index + 1));
+      function cells(values) {
+        return values.map(number => {
+          const button = document.createElement('button');
+          button.className = 'cell';
+          button.textContent = number;
+          button.onclick = () => press(number, button);
+          return button;
+        });
+      }
+      $('first').replaceChildren(...cells(numbers.slice(0, total / 2)));
+      $('second').replaceChildren(...cells(numbers.slice(total / 2)));
+      $('errors').textContent = errors;
+      $('target').textContent = target;
+      started = performance.now();
+      tick();
+    }
+
+    function resume(duration) {
+      started += duration;
+      tick();
+    }
+
+    function tick() {
+      $('clock').textContent = seconds(performance.now() - started + errors * 1000);
+      timer = setTimeout(tick, 50);
+    }
+
+    function press(number, button) {
+      if (number < target) return;
+      if (number !== target) {
+        $('errors').textContent = ++errors;
+        button.classList.remove('wrong');
+        void button.offsetWidth;
+        button.classList.add('wrong');
+        return;
+      }
+      button.classList.remove('wrong');
+      button.classList.add('found');
+      button.setAttribute('aria-disabled', 'true');
+      if (++target <= total) {
+        $('target').textContent = target;
+        return;
+      }
+      const elapsedMs = Math.round(performance.now() - started);
+      const penaltyMs = errors * 1000;
+      const score = elapsedMs + penaltyMs;
+      const grade = ['S', 'A', 'B'][config.grades.findIndex(limit => score <= limit * 1000)] || 'C';
+      $('review').textContent = '경과 ' + seconds(elapsedMs) + ' · 페널티 ' + seconds(penaltyMs);
+      finish(score, { elapsedMs, penaltyMs, errors, grade }, [
+        ['기록 시간', seconds(score)], ['오클릭', errors + '회'], ['등급', grade]
+      ]);
+    }
+  });
+  </script>
+</body>
+</html>

@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>트럼프 카드 암기 | 두뇌 놀이터</title>
+  <link rel="stylesheet" href="../assets/css/common.css">
+  <script src="../assets/js/storage.js" defer></script>
+  <style>
+    main { padding-block: 1rem 1.75rem; }
+    h1, h2, p { margin-block: 0 .65rem; }
+    h1 { font-size: clamp(1.65rem, 6vw, 2.5rem); }
+    .panel { padding: 10px; background: var(--sand); border-radius: .85rem; }
+    form, .stack { display: grid; gap: .5rem; }
+    form label { min-height: 48px; display: flex; align-items: center; gap: .4rem; }
+    select { width: 100%; padding-inline: .45rem; }
+    input { accent-color: var(--teal); }
+    .actions, .stats { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .75rem; }
+    .actions > *, .stats > * { flex: 1 1 auto; }
+    .stats strong { display: block; font-size: 1.45rem; }
+    .badge { background: var(--teal); color: white; padding: .2rem .5rem; border-radius: .35rem; }
+    #count { font-size: 2.5rem; font-weight: bold; }
+    #history { list-style: none; padding: 0; }
+    #history li { display: grid; grid-template-columns: 1fr auto; gap: .5rem; align-items: center; }
+    .bar { height: .65rem; border-radius: .3rem; background: var(--teal); }
+    @media (max-width: 600px) { #result .actions { flex-direction: column; } }
+
+    .slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(48px, 1fr)); gap: 4px; margin-block: .5rem; }
+    .deck { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 2px; }
+    .card { display: flex; align-items: center; justify-content: center; flex-direction: column; min-height: 48px; padding: 0; color: var(--ink); background: var(--cream); border: 1px solid currentColor; border-radius: .3rem; font-weight: bold; line-height: 1.1; }
+    .deck .card { min-width: 0; font-size: clamp(.75rem, 3vw, 1rem); }
+    .warm { color: #E8590C; }
+    .card:disabled { opacity: .45; }
+    .wrong { text-decoration: underline; }
+    .large-picker { margin-top: .5rem; }
+    .large-picker summary { display: list-item; align-content: center; min-height: 48px; cursor: pointer; touch-action: manipulation; }
+    .large-picker select { width: auto; }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell">
+      <a class="touch-link" href="../index.html">두뇌 놀이터</a>
+      <nav class="site-nav" aria-label="사이트 메뉴">
+        <a class="touch-link" href="../index.html">홈</a>
+        <a class="touch-link" href="../games.html">게임</a>
+        <a class="touch-link" href="../records.html">기록</a>
+      </nav>
+    </div>
+  </header>
+  <main class="shell">
+    <h1>트럼프 카드 암기</h1>
+    <p id="memory" role="status" hidden>이 기록은 창을 닫으면 사라져요.</p>
+    <section id="setup" class="panel" aria-labelledby="setup-title">
+      <h2 id="setup-title" tabindex="-1">게임 설정</h2>
+      <p id="description"></p>
+      <p>카드를 본 뒤 처음 나온 순서대로 골라요. 빈칸은 왼쪽부터 채워지고, 채운 칸을 누르면 비울 수 있어요.</p>
+      <p id="tip"></p>
+      <form id="settings">
+        <label for="level">난이도</label>
+        <select id="level"></select>
+        <label><input type="checkbox" id="practice"> 연습 1회 (기록 저장 안 함)</label>
+        <button class="primary" type="submit">시작</button>
+      </form>
+    </section>
+    <section id="countdown" class="panel" aria-labelledby="countdown-title" hidden>
+      <h2 id="countdown-title" tabindex="-1">곧 시작해요</h2>
+      <p id="count" role="status"></p>
+      <button id="cancel" type="button">그만두기</button>
+    </section>
+    <section id="play" class="panel" aria-labelledby="play-title" hidden>
+      <h2 id="play-title" tabindex="-1">게임 진행</h2>
+      <div id="play-content">
+        <p id="instruction" tabindex="-1"></p>
+        <div id="study" class="slots"></div>
+        <button id="ready" type="button">준비됐어요</button>
+        <div id="recall" hidden>
+          <div id="slots" class="slots" aria-label="내 순서"></div>
+          <div id="deck" class="deck" aria-label="선택용 카드 52장"></div>
+          <details class="large-picker">
+            <summary>큰 입력으로 카드 고르기</summary>
+            <div class="actions">
+              <select id="suit" aria-label="무늬"></select>
+              <select id="rank" aria-label="숫자"></select>
+              <button id="pick" type="button">카드 추가</button>
+            </div>
+            <p id="picker-status" role="status"></p>
+          </details>
+          <div class="actions"><button id="submit" class="primary" type="button">확인</button></div>
+        </div>
+      </div>
+      <p id="paused" role="status" hidden>일시정지 중이에요.</p>
+      <div class="actions">
+        <button id="pause" type="button" aria-pressed="false">일시정지</button>
+        <button id="quit" type="button">그만두기</button>
+      </div>
+    </section>
+    <section id="result" class="panel" aria-labelledby="result-title" hidden>
+      <h2 id="result-title" tabindex="-1">트럼프 카드 암기 결과</h2>
+      <p id="result-meta"></p>
+      <div id="summary" class="stats"></div>
+      <p id="comparison"></p>
+      <p><span id="badge" class="badge" hidden>신기록</span></p>
+      <div id="review"></div>
+      <h3>같은 난이도 최근 5회</h3>
+      <p id="history-empty" hidden>저장된 기록이 없어요.</p>
+      <ol id="history" aria-label="오래된 기록부터 표시"></ol>
+      <div class="actions">
+        <button id="replay" class="primary" type="button">같은 설정으로 다시</button>
+        <button id="change" type="button">난이도 바꾸기</button>
+        <a class="button" href="../games.html">게임 목록</a>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="shell">
+      <p>의학적 효과를 보장하지 않는 놀이·기록 도구입니다.</p>
+      <p>기기를 바꾸면 기록이 이어지지 않아요. <a class="touch-link" href="../records.html">기록 내보내기·가져오기</a></p>
+    </div>
+  </footer>
+  <script>
+  window.addEventListener('DOMContentLoaded', () => {
+    'use strict';
+    const gameId = 'cardmemory';
+
+    const $ = id => document.getElementById(id);
+    const game = BP.games[gameId];
+    const levels = BP.levelDetails[gameId];
+    const labels = BP.levelLabels[gameId];
+    let level, config, practice, timer, countdownEnd;
+    const shuffle = values => {
+      const result = [...values];
+      for (let i = result.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [result[i], result[j]] = [result[j], result[i]];
+      }
+      return result;
+    };
+    function show(id) {
+      for (const panel of ['setup', 'countdown', 'play', 'result']) $(panel).hidden = panel !== id;
+      $(id + '-title').focus();
+    }
+    function start() {
+      level = Number($('level').value);
+      config = levels[level - 1];
+      practice = $('practice').checked;
+      show('countdown');
+      countdownEnd = performance.now() + 3000;
+      function tick() {
+        const left = countdownEnd - performance.now();
+        if (left <= 0) {
+          show('play');
+          begin();
+          return;
+        }
+        $('count').textContent = Math.ceil(left / 1000);
+        timer = setTimeout(tick, left % 1000 || 1000);
+      }
+      tick();
+    }
+    let pausedAt;
+    function setPaused(paused) {
+      $('play-content').hidden = paused;
+      $('paused').hidden = !paused;
+      $('pause').textContent = paused ? '계속하기' : '일시정지';
+      $('pause').setAttribute('aria-pressed', String(paused));
+    }
+    $('pause').onclick = () => {
+      if (pausedAt === undefined) {
+        pausedAt = performance.now();
+        clearTimeout(timer);
+        setPaused(true);
+      } else {
+        const duration = performance.now() - pausedAt;
+        pausedAt = undefined;
+        setPaused(false);
+        resume(duration);
+      }
+    };
+    const seconds = value => (value / 1000).toFixed(2) + '초';
+    const format = value => gameId === 'schultesplit' ? seconds(value) : value + '점';
+    function finish(score, metrics, summary, options = {}) {
+      clearTimeout(timer);
+      const prior = BP.best(gameId, level);
+      const direction = gameId === 'schultesplit' ? -1 : 1;
+      if (!practice) BP.save({ game: gameId, level, options, score, metrics });
+      const change = prior && direction * (score - prior.score);
+      $('badge').hidden = practice || (prior && change <= 0);
+      $('result-meta').textContent = labels[level] + ' · ' + new Date().toLocaleDateString('ko-KR') +
+        (practice ? ' · 연습 (저장 안 함)' : '');
+      $('summary').replaceChildren(...summary.map(([label, value]) => {
+        const block = document.createElement('div');
+        const title = document.createElement('strong');
+        title.textContent = value;
+        block.append(title, label);
+        return block;
+      }));
+      $('comparison').textContent = !practice && prior
+        ? '이전 최고 기록 대비 ' + (score === prior.score ? '같아요.' :
+          (score > prior.score ? '+' : '−') + format(Math.abs(score - prior.score)))
+        : '';
+      const history = BP.recent(gameId, level).reverse();
+      const max = Math.max(1, ...history.map(entry => entry.score));
+      $('history').replaceChildren(...history.map(({ score: value }) => {
+        const row = document.createElement('li');
+        const bar = document.createElement('span');
+        bar.className = 'bar';
+        bar.style.width = (value / max * 100) + '%';
+        row.append(bar, format(value));
+        return row;
+      }));
+      $('history-empty').hidden = history.length > 0;
+      $('memory').hidden = !BP.isMemory;
+      show('result');
+    }
+    function reset() {
+      clearTimeout(timer);
+      show('setup');
+    }
+    $('description').textContent = game.desc;
+    $('tip').textContent = '팁: ' + game.tip;
+    for (const [value, label] of Object.entries(labels)) $('level').add(new Option(label, value));
+    $('settings').addEventListener('submit', event => {
+      event.preventDefault();
+      start();
+    });
+    $('replay').onclick = start;
+    $('change').onclick = reset;
+    $('cancel').onclick = $('quit').onclick = reset;
+    $('memory').hidden = !BP.isMemory;
+    window.addEventListener('bp:memory', () => { $('memory').hidden = false; });
+
+    const suits = [['♠', '스페이드'], ['♥', '하트'], ['♦', '다이아몬드'], ['♣', '클럽']];
+    const ranks = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+    const deck = suits.flatMap(([symbol, name], suit) =>
+      ranks.map(rank => ({ symbol, name, suit, rank })));
+    let sequence, slots, slotButtons, deckButtons;
+
+    function cardFace(element, card, marker = '') {
+      element.className = 'card' + (card && card.suit % 3 !== 0 ? ' warm' : '') +
+        (marker ? ' wrong' : '');
+      if (card) {
+        const suit = document.createElement('span');
+        suit.textContent = card.symbol;
+        element.replaceChildren(card.rank, suit, marker);
+      } else {
+        element.textContent = '–' + marker;
+      }
+      return element;
+    }
+
+    let pending, deadline;
+    function after(callback, delay) {
+      pending = callback;
+      deadline = performance.now() + delay;
+      timer = setTimeout(() => {
+        pending = undefined;
+        callback();
+      }, delay);
+    }
+    function resume(duration) {
+      if (pending) after(pending, Math.max(0, deadline + duration - performance.now()));
+    }
+
+    function begin() {
+      pausedAt = pending = undefined;
+      setPaused(false);
+      sequence = shuffle(deck).slice(0, config.count);
+      $('study').hidden = false;
+      $('recall').hidden = true;
+      $('ready').hidden = config.mode !== 'all';
+      $('instruction').textContent = config.mode === 'all'
+        ? config.duration + '초 동안 왼쪽부터 순서대로 외워요.'
+        : '한 장씩 ' + config.duration + '초 동안 보여요.';
+      if (config.mode === 'all') {
+        $('study').replaceChildren(...sequence.map(card => cardFace(document.createElement('span'), card)));
+        after(recall, config.duration * 1000);
+      } else {
+        let index = 0;
+        function next() {
+          if (index === sequence.length) {
+            recall();
+            return;
+          }
+          $('study').replaceChildren(cardFace(document.createElement('span'), sequence[index++]));
+          after(next, config.duration * 1000);
+        }
+        next();
+      }
+    }
+
+    function recall() {
+      clearTimeout(timer);
+      pending = undefined;
+      $('study').hidden = true;
+      $('study').replaceChildren();
+      $('ready').hidden = true;
+      $('recall').hidden = false;
+      $('instruction').textContent = '카드를 골라 처음 본 순서대로 채워요.';
+      $('picker-status').textContent = '';
+      slots = Array(config.count).fill(null);
+      slotButtons = slots.map((_, index) => {
+        const button = document.createElement('button');
+        button.onclick = () => {
+          slots[index] = null;
+          renderSlots();
+        };
+        return button;
+      });
+      deckButtons = deck.map(card => {
+        const button = cardFace(document.createElement('button'), card);
+        button.setAttribute('aria-label', card.name + ' ' + card.rank);
+        button.onclick = () => pickCard(card);
+        return button;
+      });
+      $('slots').replaceChildren(...slotButtons);
+      $('deck').replaceChildren(...deckButtons);
+      renderSlots();
+      $('instruction').focus();
+    }
+
+    function pickCard(card) {
+      const next = slots.indexOf(null);
+      if (slots.includes(card) || next === -1) return false;
+      slots[next] = card;
+      renderSlots();
+      return true;
+    }
+
+    function renderSlots() {
+      const full = !slots.includes(null);
+      slotButtons.forEach((button, index) => {
+        const card = slots[index];
+        cardFace(button, card);
+        button.setAttribute('aria-label', (index + 1) + '번 칸 · ' +
+          (card ? card.name + ' ' + card.rank + ' · 비우기' : '비어 있음'));
+      });
+      deckButtons.forEach((button, index) => {
+        const unavailable = full || slots.includes(deck[index]);
+        button.setAttribute('aria-disabled', String(unavailable));
+        button.style.opacity = unavailable ? '.45' : '';
+      });
+      $('submit').disabled = !full;
+    }
+
+    $('ready').onclick = recall;
+    suits.forEach(([, name], index) => $('suit').add(new Option(name, index)));
+    ranks.forEach((rank, index) => $('rank').add(new Option(rank, index)));
+    $('pick').onclick = () => {
+      const card = deck[Number($('suit').value) * ranks.length + Number($('rank').value)];
+      $('picker-status').textContent = pickCard(card)
+        ? card.name + ' ' + card.rank + ' 추가'
+        : '이미 고른 카드이거나 빈칸이 없어요.';
+    };
+    $('submit').onclick = () => {
+      const total = config.count;
+      const correct = slots.filter((card, index) => card === sequence[index]).length;
+      const accuracy = correct / total * 100;
+      const score = correct * 10 + (correct === total ? total * 2 : 0);
+      const heading = document.createElement('h3');
+      heading.textContent = '카드 순서 비교';
+      const rows = sequence.map((card, index) => {
+        const wrong = slots[index] !== card;
+        const group = document.createElement('div');
+        group.append(index + 1 + '번', cardFace(document.createElement('span'), card),
+          cardFace(document.createElement('span'), slots[index], wrong ? '✗' : ''));
+        return group;
+      });
+      const grid = document.createElement('div');
+      grid.className = 'slots';
+      grid.append(...rows);
+      const note = document.createElement('p');
+      note.textContent = '각 칸의 위쪽은 원래 카드, 아래쪽은 내가 고른 카드예요.';
+      $('review').replaceChildren(heading, note, grid);
+      finish(score, { correct, total, accuracy, level, mode: config.mode }, [
+        ['점수', score + '점'], ['맞힌 칸', correct + ' / ' + total], ['정확도', accuracy.toFixed(0) + '%']
+      ]);
+    };
+  });
+  </script>
+</body>
+</html>

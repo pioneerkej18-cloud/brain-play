@@ -1,0 +1,729 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>읽기 속도 점검 · 두뇌 놀이터</title>
+  <link rel="stylesheet" href="../assets/css/common.css">
+  <style>
+    main { padding-block: 1.25rem; min-block-size: 55vh; overflow-wrap: anywhere; }
+    h1, h2 { line-height: 1.25; }
+    input, textarea, select { max-width: 100%; min-height: 48px; font: inherit; }
+    input:not([type=radio]), textarea { border: 1px solid var(--teal); border-radius: .5rem; padding: .55rem; background: white; }
+    textarea { width: 100%; }
+    .actions, .toolbar { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .75rem; }
+    .panel { background: var(--sand); border-radius: .75rem; padding: 1rem; margin-block: 1rem; }
+    .stack { display: grid; gap: .5rem; }
+    .stack button { text-align: start; justify-content: start; }
+    .trend { list-style: none; padding: 0; display: grid; gap: .5rem; }
+    .trend li::after { content: ''; display: block; height: .3rem; width: var(--percent); margin-top: .2rem; background: var(--teal); border-radius: .25rem; }
+    .passage { font-size: 1.12rem; line-height: 1.9; }
+    blockquote { margin-inline: 0; padding-inline-start: .65rem; border-inline-start: 3px solid var(--teal); }
+  </style>
+</head>
+<body>
+  <header class="site-header"><div class="shell">
+    <a class="touch-link" href="../index.html">두뇌 놀이터</a>
+    <nav class="site-nav" aria-label="사이트 메뉴">
+      <a class="touch-link" href="../index.html">홈</a>
+      <a class="touch-link" href="../games.html">게임</a>
+      <a class="touch-link" href="../tools.html">도구</a>
+      <a class="touch-link" href="../records.html">기록</a>
+    </nav>
+  </div></header>
+  <main class="shell">
+    <h1>읽기 속도 점검</h1>
+    <section id="intro">
+      <p>짧은 글을 읽고 문제를 풀어 내 읽기 속도와 이해도를 기록해요.</p>
+      <p>평소처럼 편하게 읽어 보세요. 글을 다 읽으면 글은 가려지고 문제 7개가 나와요.</p>
+      <p>이 점검은 개인 기록 비교에 사용해요.</p>
+      <p id="last"></p>
+      <button type="button" id="start" class="primary">점검 시작</button>
+    </section>
+    <section id="reading" hidden>
+      <h2 id="title" tabindex="-1"></h2>
+      <div id="passage" class="passage"></div>
+      <div class="actions"><button type="button" id="read" class="primary">다 읽었어요</button><button type="button" data-quit>그만두기</button></div>
+    </section>
+    <section id="quiz" hidden>
+      <h2 id="question" tabindex="-1"></h2>
+      <div id="answers" class="stack"></div>
+      <div class="actions"><button type="button" data-quit>그만두기</button></div>
+    </section>
+    <section id="result" hidden>
+      <h2 id="result-title" tabindex="-1">점검 결과</h2>
+      <div class="panel" id="summary"></div>
+      <p id="warning" role="status"></p>
+      <h3>문제별 답과 근거</h3>
+      <ol id="review"></ol>
+      <h3>최근 5회 이해 반영 속도</h3>
+      <ol class="trend" id="recent"></ol>
+      <div class="actions"><button type="button" id="again" class="primary">다시 점검하기</button><a class="button" href="../records.html">기록 보기</a></div>
+    </section>
+    <div class="actions"><a class="button" href="../tools.html">도구 목록</a><a class="button" href="../index.html">홈으로</a></div>
+  </main>
+  <footer class="site-footer"><div class="shell">
+    <p>의학적 효과를 보장하지 않는 놀이·기록 도구입니다.</p>
+    <p id="memory" hidden>이 기록과 설정은 창을 닫으면 사라져요.</p>
+  </div></footer>
+  <script src="../assets/js/storage.js"></script>
+  <script>
+    'use strict';
+    const $ = id => document.getElementById(id);
+    function showMemory() { $('memory').hidden = !(BP.isMemory || BP.isMnemonicMemory); }
+    window.addEventListener('bp:memory', showMemory);
+    showMemory();
+    const passages = [
+      {
+        "id": "p1",
+        "title": "공유 우산",
+        "body": "동네 도서관 입구에는 비 오는 날 누구나 빌릴 수 있는 우산 통이 있다. 우산은 도서관 물건을 산 돈으로 마련한 것이 아니라 주민들이 집에서 쓰지 않던 것을 하나씩 가져온 것이다. 사서 민서는 기증받은 우산을 펼쳐 살이 휘지 않았는지 확인하고, 잘 보이는 손잡이 끝에 초록 테이프를 감았다. 안내판에는 대출증이 없어도 빌릴 수 있다고 적혀 있다.\n처음에는 통이 유리문 바로 옆에 있었다. 그런데 비에 젖은 우산을 반납하는 사람이 문 앞에서 물기를 털자 바닥이 미끄러워졌다. 민서는 시설 담당자와 의논해 통을 지붕이 있는 바깥 벤치 옆으로 옮겼다. 새 자리에는 문을 통과하지 않고도 닿을 수 있고, 통 아래에는 물받이도 놓았다. 아침에 도서관이 열리기 전에 지나가는 사람도 통을 쉽게 발견했다.\n장마가 시작된 첫날에는 점심 무렵 열두 자루가 모두 나갔다. 그날 오후 민서는 통을 채워야 하나 고민했지만, 저녁에 반납 상황을 먼저 보기로 했다. 퇴근 시간에는 아침에 빌린 주민들이 지하철역에서 돌아오면서 일곱 자루를 꽂아 두었다. 다음 날에는 우체국에 들른 주민이 자기 집에 있던 우산 두 자루도 보탰다.\n민서는 손잡이가 비슷한 개인 우산을 실수로 가져가는 일을 줄이려고 안내판에 초록 테이프 그림을 덧붙였다. 이후 단골 주민은 비가 갠 날에도 길을 돌아 우산을 제자리에 두었다. 안내판 아래에는 비에 젖은 채 두어도 괜찮다는 말과 함께, 다음 사람이 쓰도록 가능한 날에 돌려 달라는 부탁이 쓰여 있다.",
+        "questions": [
+          {
+            "prompt": "공유 우산은 어디에서 왔나요?",
+            "choices": [
+              "주민이 기증한 우산",
+              "도서관이 산 우산",
+              "우체국에서 맡긴 우산",
+              "역에서 찾은 우산"
+            ],
+            "evidence": "우산은 도서관 물건을 산 돈으로 마련한 것이 아니라 주민들이 집에서 쓰지 않던 것을 하나씩 가져온 것이다.",
+            "kind": "사실"
+          },
+          {
+            "prompt": "우산 손잡이에 붙인 표시는?",
+            "choices": [
+              "초록 테이프",
+              "주황 끈",
+              "종이 번호표",
+              "흰 고무줄"
+            ],
+            "evidence": "사서 민서는 기증받은 우산을 펼쳐 살이 휘지 않았는지 확인하고, 잘 보이는 손잡이 끝에 초록 테이프를 감았다.",
+            "kind": "사실"
+          },
+          {
+            "prompt": "옮긴 통의 자리는?",
+            "choices": [
+              "지붕 있는 바깥 벤치 옆",
+              "도서관 서가 아래",
+              "지하철역 출구",
+              "유리문 안쪽"
+            ],
+            "evidence": "민서는 시설 담당자와 의논해 통을 지붕이 있는 바깥 벤치 옆으로 옮겼다.",
+            "kind": "사실"
+          },
+          {
+            "prompt": "장마 첫날 퇴근 시간에 돌아온 우산은 몇 자루인가요?",
+            "choices": [
+              "일곱 자루",
+              "두 자루",
+              "열두 자루",
+              "다섯 자루"
+            ],
+            "evidence": "퇴근 시간에는 아침에 빌린 주민들이 지하철역에서 돌아오면서 일곱 자루를 꽂아 두었다.",
+            "kind": "사실"
+          },
+          {
+            "prompt": "도서관 문이 닫혀 있을 때도 새 자리의 통을 쓸 수 있다고 볼 근거는?",
+            "choices": [
+              "문을 지나지 않고 닿기 때문에",
+              "우산에 주소가 적혀 있기 때문에",
+              "사서가 열쇠를 빌려주기 때문에",
+              "통이 실내에 있기 때문에"
+            ],
+            "evidence": "새 자리에는 문을 통과하지 않고도 닿을 수 있고, 통 아래에는 물받이도 놓았다.",
+            "kind": "추론"
+          },
+          {
+            "prompt": "민서가 점심에 우산을 바로 채우지 않은 까닭으로 알맞은 것은?",
+            "choices": [
+              "그날 안에 돌아올 우산을 확인하려고",
+              "새 통을 주문하려고",
+              "우산 대여를 끝내려고",
+              "기증을 거절하려고"
+            ],
+            "evidence": "그날 오후 민서는 통을 채워야 하나 고민했지만, 저녁에 반납 상황을 먼저 보기로 했다.",
+            "kind": "추론"
+          },
+          {
+            "prompt": "글의 중심 내용은?",
+            "choices": [
+              "주민과 도서관이 우산을 함께 쓰기 편하게 운영한 과정",
+              "우산살을 고치는 순서",
+              "장마철에 새 우산을 고르는 법",
+              "지역의 지하철 시간표"
+            ],
+            "evidence": "안내판 아래에는 비에 젖은 채 두어도 괜찮다는 말과 함께, 다음 사람이 쓰도록 가능한 날에 돌려 달라는 부탁이 쓰여 있다.",
+            "kind": "요지"
+          }
+        ]
+      },
+      {
+        "id": "p2",
+        "title": "옥상 텃밭의 물통",
+        "body": "시장 건물 옥상에는 상인들이 쉬는 날 돌보는 작은 텃밭이 있다. 봄에 심은 상추는 오후마다 벽의 그늘을 받지만, 깻잎 화분 여섯 개는 해가 기울어야 그늘에 들어간다. 처음에는 담당자들이 아침마다 지하 수도에서 물뿌리개를 채워 세 층을 올라왔다. 경비원 준호가 빈 통을 씻어 빗물을 받아 두면 왕복을 줄일 수 있다고 제안했다.\n준호는 지붕 물받이 끝에 호스를 연결하고, 호스가 꽂히는 부분만 열어 둔 뚜껑을 만들었다. 뚜껑을 덮은 이유는 바람에 날리는 잎이 통 안에 쌓이는 일을 줄이기 위해서였다. 물통에는 눈금 대신 종이띠 두 개를 붙였다. 아래 띠보다 물이 낮으면 수도를 쓰고, 위 띠에 닿으면 호스를 빼 넘치는 물이 화분 길로 흐르지 않게 했다.\n처음 비가 온 뒤에는 모두 물통이 가득 찼다고 생각했다. 그런데 다음 날 보니 아래 띠까지도 물이 차지 않았다. 호스가 바닥에서 크게 굽어 있어서 수집한 빗물 중 일부는 연결부 밖으로 새고 있었다. 준호는 호스 아래에 빈 나무 상자를 받쳐 굽은 부분을 폈다. 다음에 같은 시간 동안 비가 내렸을 때 물은 두 띠 사이까지 올랐다.\n담당자들은 번갈아 옥상에 올라 통의 수위와 화분 상태를 작은 칠판에 적기 시작했다. 물을 이미 준 화분에는 그날 날짜를 썼고, 화분 흙이 촉촉하면 예정된 차례라도 다음 사람에게 물주기를 넘겼다. 건조했던 주에는 수도도 계속 사용했다. 달이 바뀔 즈음 상인들은 비운 물통에 묻은 흙을 헹구고, 칠판 옆에 호스가 다시 굽지 않았는지 함께 살피자는 메모를 붙였다.",
+        "questions": [
+          {
+            "prompt": "깻잎 화분은 몇 개인가요?",
+            "choices": [
+              "여섯 개",
+              "세 개",
+              "두 개",
+              "열두 개"
+            ],
+            "evidence": "봄에 심은 상추는 오후마다 벽의 그늘을 받지만, 깻잎 화분 여섯 개는 해가 기울어야 그늘에 들어간다.",
+            "kind": "사실"
+          },
+          {
+            "prompt": "뚜껑을 덮은 까닭은?",
+            "choices": [
+              "잎이 쌓이지 않도록",
+              "물을 따뜻하게 하려고",
+              "물을 얼리려고",
+              "통을 숨기려고"
+            ],
+            "evidence": "뚜껑을 덮은 이유는 바람에 날리는 잎이 통 안에 쌓이는 일을 줄이기 위해서였다.",
+            "kind": "사실"
+          },
+          {
+            "prompt": "호스 밑에 무엇을 받쳤나요?",
+            "choices": [
+              "빈 나무 상자",
+              "돌 화분",
+              "수도 뚜껑",
+              "물뿌리개"
+            ],
+            "evidence": "준호는 호스 아래에 빈 나무 상자를 받쳐 굽은 부분을 폈다.",
+            "kind": "사실"
+          },
+          {
+            "prompt": "물을 준 화분에는 무엇을 적었나요?",
+            "choices": [
+              "물을 준 날짜",
+              "흙의 가격",
+              "담당자의 주소",
+              "수도의 위치"
+            ],
+            "evidence": "물을 이미 준 화분에는 그날 날짜를 썼고, 화분 흙이 촉촉하면 예정된 차례라도 다음 사람에게 물주기를 넘겼다.",
+            "kind": "사실"
+          },
+          {
+            "prompt": "아래 띠는 어떤 결정을 돕나요?",
+            "choices": [
+              "수도에서 물을 받아야 할지",
+              "통을 새로 살지",
+              "상추를 더 심을지",
+              "화분을 팔지"
+            ],
+            "evidence": "아래 띠보다 물이 낮으면 수도를 쓰고, 위 띠에 닿으면 호스를 빼 넘치는 물이 화분 길로 흐르지 않게 했다.",
+            "kind": "추론"
+          },
+          {
+            "prompt": "칠판의 날짜를 확인하면 어떤 실수를 줄일 수 있나요?",
+            "choices": [
+              "이미 물 준 화분에 또 물 주기",
+              "화분 가격을 낮추기",
+              "나무 상자를 헹구기",
+              "상추를 너무 늦게 따기"
+            ],
+            "evidence": "물을 이미 준 화분에는 그날 날짜를 썼고, 화분 흙이 촉촉하면 예정된 차례라도 다음 사람에게 물주기를 넘겼다.",
+            "kind": "추론"
+          },
+          {
+            "prompt": "글의 중심 내용은?",
+            "choices": [
+              "상인들이 빗물을 모으고 관리 내역을 나누며 텃밭을 돌봤다",
+              "옥상에 벽을 새로 세웠다",
+              "시장 건물의 층수를 바꿨다",
+              "깻잎을 더 비싸게 파는 법을 배웠다"
+            ],
+            "evidence": "담당자들은 번갈아 옥상에 올라 통의 수위와 화분 상태를 작은 칠판에 적기 시작했다.",
+            "kind": "요지"
+          }
+        ]
+      },
+      {
+        "id": "p3",
+        "title": "수선 교환대",
+        "body": "주민회관에서는 매달 마지막 토요일에 작은 수선 모임을 연다. 처음에는 참가자가 집에서 가져온 옷을 혼자 고치고 나면 돌아갔다. 어느 날 서연은 다른 사람이 쓰다 남긴 짧은 지퍼를 보고 자기 연필 주머니에 맞겠다고 생각했다. 지퍼 주인은 길이가 모자라 쓰지 못한다며 서연에게 건넸고, 서연은 대신 남은 단추 두 개를 주었다.\n다음 달에 서연은 이런 교환을 더 쉽게 하려고 접이식 탁자 한쪽에 종이 상자 세 개를 놓았다. 상자에는 천 조각, 단추, 끈과 지퍼라고 써 붙였다. 누군가에게서 받은 물건을 다시 돌려줄 필요는 없지만, 스스로 쓰기 어렵게 손상된 물건은 넣지 않기로 했다. 탁자 아래에는 종이 자를 달아서 작은 부속도 필요한 길이인지 바로 확인할 수 있게 했다.\n처음 몇 번은 통이 가득 차서 원하는 천을 찾는 데 시간이 걸렸다. 서연은 천을 분류하기 전에 크기를 살펴, 손바닥보다 큰 조각은 펼쳐 놓고 작은 조각은 봉투에 넣었다. 천을 자르지 않은 상태에서 두께를 만져 볼 수 있도록 봉투 입구는 열어 두었다. 뒤이어 단추통에는 같은 단추가 여러 개 모인 경우 작은 봉지에 함께 담아 두었다.\n어느 토요일에는 수선할 앞치마를 가져온 사람이 주머니를 별도로 달고 싶어 했다. 원하는 색의 천이 한 조각밖에 없자 모임 참가자는 치수를 종이에 먼저 그려 보자고 했다. 치수를 대 보니 천의 폭이 부족했지만, 다른 상자에서 고른 끈을 가장자리에 덧대면 충분했다.",
+        "questions": [
+          {
+            "prompt": "모임은 언제 열리나요?",
+            "choices": [
+              "매달 마지막 토요일",
+              "매주 월요일",
+              "매년 첫날",
+              "매달 첫 일요일"
+            ],
+            "evidence": "주민회관에서는 매달 마지막 토요일에 작은 수선 모임을 연다.",
+            "kind": "사실"
+          },
+          {
+            "prompt": "서연이 받은 부속은?",
+            "choices": [
+              "지퍼",
+              "끈",
+              "천",
+              "고리"
+            ],
+            "evidence": "지퍼 주인은 길이가 모자라 쓰지 못한다며 서연에게 건넸고, 서연은 대신 남은 단추 두 개를 주었다.",
+            "kind": "사실"
+          },
+          {
+            "prompt": "상자는 몇 개를 놓았나요?",
+            "choices": [
+              "세 개",
+              "한 개",
+              "여섯 개",
+              "두 개"
+            ],
+            "evidence": "다음 달에 서연은 이런 교환을 더 쉽게 하려고 접이식 탁자 한쪽에 종이 상자 세 개를 놓았다.",
+            "kind": "사실"
+          },
+          {
+            "prompt": "앞치마 주머니에 부족한 폭을 무엇으로 보완했나요?",
+            "choices": [
+              "끈",
+              "지퍼",
+              "종이",
+              "단추"
+            ],
+            "evidence": "치수를 대 보니 천의 폭이 부족했지만, 다른 상자에서 고른 끈을 가장자리에 덧대면 충분했다.",
+            "kind": "사실"
+          },
+          {
+            "prompt": "봉투 입구가 열려 있으면 참가자가 바로 확인할 수 있는 것은?",
+            "choices": [
+              "천의 감촉과 두께",
+              "단추를 만든 날짜",
+              "탁자의 무게",
+              "봉투의 판매처"
+            ],
+            "evidence": "천을 자르지 않은 상태에서 두께를 만져 볼 수 있도록 봉투 입구는 열어 두었다.",
+            "kind": "추론"
+          },
+          {
+            "prompt": "탁자 아래의 종이 자는 언제 쓸 수 있나요?",
+            "choices": [
+              "지퍼가 주머니에 맞는 길이인지 볼 때",
+              "모임 날짜를 잊어버렸을 때",
+              "건물의 층을 셀 때",
+              "상자의 가격을 정할 때"
+            ],
+            "evidence": "탁자 아래에는 종이 자를 달아서 작은 부속도 필요한 길이인지 바로 확인할 수 있게 했다.",
+            "kind": "추론"
+          },
+          {
+            "prompt": "글의 중심 내용은?",
+            "choices": [
+              "수선 모임에서 남는 재료를 나누고 찾기 쉽게 정리한 과정",
+              "수선을 배우기 위한 자격 조건",
+              "앞치마 공장의 생산 일정",
+              "새 옷을 판매하기 위한 절차"
+            ],
+            "evidence": "다음 달에 서연은 이런 교환을 더 쉽게 하려고 접이식 탁자 한쪽에 종이 상자 세 개를 놓았다.",
+            "kind": "요지"
+          }
+        ]
+      },
+      {
+        "id": "p4",
+        "title": "골목의 야간 안내판",
+        "body": "역 뒤편 골목에는 길 끝의 작은 극장으로 이어지는 두 갈래 길이 있다. 낮에는 극장 지붕이 보여 방향을 잡기 쉬웠지만, 밤에는 가게 덧문이 닫히면서 입구가 잘 보이지 않았다. 마지막 상영에 온 관객 중에는 맞은편 골목에서 한참 기다린 사람이 있었다. 극장 직원 혜진은 다음 주부터 전봇대 옆 작은 판에 극장 이름과 방향 표시를 적어 두기로 했다.\n처음 만든 안내판은 글자를 작게 쓰고 여러 관람 정보를 한꺼번에 적은 것이었다. 혜진은 퇴근하는 동료에게 골목 입구에서 안내판을 읽어 보라고 부탁했다. 동료는 상영 시간을 가까이에서야 읽을 수 있었고, 방향 표시를 찾으려고 몇 줄을 먼저 훑어야 했다. 혜진은 상영 시간은 매표소에서 안내하고, 골목 안내판에는 큰 화살표와 극장 이름만 남겼다.\n안내판을 바로 세워 놓자 가벼운 바람에도 넘어졌다. 혜진은 모래주머니를 뒤에 달되 걸어가는 사람이 발을 걸지 않도록 바닥을 따라 안쪽으로 넣었다. 극장이 쉬는 날에는 접어서 문 안에 보관하기로 했다. 화살표를 흰색으로 칠한 뒤에는 가로등 아래서 어두운 글씨와도 구별되는지 골목 양쪽에서 한 번씩 확인했다.\n첫 주말에 한 관객은 안내된 길에 턱이 있어 돌아왔다. 혜진은 턱이 없는 길을 직접 걸어 보고, 갈림길 앞의 벽에 바퀴 표지와 방향을 표시한 작은 판도 붙였다. 극장 문에는 두 길에서 걸린 시간이 비슷하다고 적지 않고, 두 번째 길이 조금 더 길지만 계단 없이 연결된다고 적었다.",
+        "questions": [
+          {
+            "prompt": "길 끝에 있는 곳은?",
+            "choices": [
+              "작은 극장",
+              "상점 창고",
+              "우체국",
+              "주민회관"
+            ],
+            "evidence": "역 뒤편 골목에는 길 끝의 작은 극장으로 이어지는 두 갈래 길이 있다.",
+            "kind": "사실"
+          },
+          {
+            "prompt": "새 골목 안내판에 남긴 정보는?",
+            "choices": [
+              "화살표와 극장 이름",
+              "가격과 좌석 번호",
+              "공연 제목과 시간",
+              "휴관일과 전화번호"
+            ],
+            "evidence": "혜진은 상영 시간은 매표소에서 안내하고, 골목 안내판에는 큰 화살표와 극장 이름만 남겼다.",
+            "kind": "사실"
+          },
+          {
+            "prompt": "판이 넘어지지 않도록 무엇을 달았나요?",
+            "choices": [
+              "모래주머니",
+              "물통",
+              "천 조각",
+              "쇠사슬"
+            ],
+            "evidence": "혜진은 모래주머니를 뒤에 달되 걸어가는 사람이 발을 걸지 않도록 바닥을 따라 안쪽으로 넣었다.",
+            "kind": "사실"
+          },
+          {
+            "prompt": "두 번째 판에 표시한 것은?",
+            "choices": [
+              "바퀴 표지와 방향",
+              "요일과 입장료",
+              "공연 제목과 시간",
+              "문 손잡이와 좌석 번호"
+            ],
+            "evidence": "혜진은 턱이 없는 길을 직접 걸어 보고, 갈림길 앞의 벽에 바퀴 표지와 방향을 표시한 작은 판도 붙였다.",
+            "kind": "사실"
+          },
+          {
+            "prompt": "처음 판을 읽는 데 시간이 걸린 까닭은?",
+            "choices": [
+              "방향을 찾기 전에 다른 정보가 눈에 들어와서",
+              "극장 이름이 너무 커서",
+              "화살표가 움직여서",
+              "판의 위치를 매일 바꿔서"
+            ],
+            "evidence": "동료는 상영 시간을 가까이에서야 읽을 수 있었고, 방향 표시를 찾으려고 몇 줄을 먼저 훑어야 했다.",
+            "kind": "추론"
+          },
+          {
+            "prompt": "턱을 피해야 하는 관객이 두 번째 길을 택할 이유는?",
+            "choices": [
+              "조금 더 걸어도 계단 없이 갈 수 있어서",
+              "공연이 먼저 시작되는 입구여서",
+              "길의 모든 가게가 열려 있어서",
+              "그 길을 쓰면 입장료가 적어서"
+            ],
+            "evidence": "극장 문에는 두 길에서 걸린 시간이 비슷하다고 적지 않고, 두 번째 길이 조금 더 길지만 계단 없이 연결된다고 적었다.",
+            "kind": "추론"
+          },
+          {
+            "prompt": "글의 중심 내용은?",
+            "choices": [
+              "관객이 골목에서 극장을 찾도록 안내판을 고친 과정",
+              "극장의 공연 순서를 정한 방법",
+              "역 뒤편 가게의 영업시간",
+              "휠체어를 수리한 과정"
+            ],
+            "evidence": "혜진은 턱이 없는 길을 직접 걸어 보고, 갈림길 앞의 벽에 바퀴 표지와 방향을 표시한 작은 판도 붙였다.",
+            "kind": "요지"
+          }
+        ]
+      },
+      {
+        "id": "p5",
+        "title": "빵집의 저녁 예약",
+        "body": "하천 옆 빵집은 아침마다 몇 가지 빵을 굽는다. 작은 오븐 하나로 여러 판을 굽다 보니 첫 판에는 굽는 시간이 비슷한 통밀빵과 소금빵을 넣었다. 주인 도현은 속에 잼을 넣은 빵은 오븐 온도를 낮춘 뒤 두 번째 판에서 구웠다. 점심이 되기 전에 빵이 거의 다 팔리는 날이 있었고, 단골 중에는 퇴근하고 들러 빈 진열대를 보는 사람도 있었다.\n도현은 저녁에 들르는 사람이 빵을 미리 맡아 둘 수 있도록 종이 예약표를 만들었다. 처음에는 빵을 종류마다 네 개씩 따로 뺐지만, 금요일 외에는 예약이 드물었다. 남은 빵을 진열대에 돌려놓기에는 문을 닫는 시간이 너무 가까웠다. 도현은 따로 빼는 수량을 날마다 고정하는 대신, 전날 오후에 예약한 수만큼만 아침에 진열대 뒤 상자에 두기로 했다.\n예약 번호는 봉지와 예약표 양쪽에 연필로 적었다. 봉지를 찾아온 뒤에는 예약표의 번호에 줄을 그었고, 혹시 글씨가 흐려지면 문을 닫기 전에 확인해 다시 썼다. 같은 번호를 두 사람에게 주지 않으려고 새 장을 꺼낼 때마다 이미 써 둔 번호 아래부터 차례로 이어 적었다. 예약하지 않은 사람은 그날 남은 빵을 평소처럼 고를 수 있었다.\n어느 비 오는 날에는 다리를 건너던 손님이 정해 둔 시간보다 늦어질 것 같다고 알려 왔다. 도현은 합의한 때까지 빵을 두고, 이후 예약표에 연락처와 마감 시각을 적었다. 단골이 신청할 때마다 필요 이상으로 정보를 적을 까닭은 없어서, 빵을 찾아간 예약의 연락처는 문을 닫을 때 지웠다.",
+        "questions": [
+          {
+            "prompt": "첫 판에 넣은 빵은?",
+            "choices": [
+              "통밀빵과 소금빵",
+              "잼빵 두 종류",
+              "소금빵과 잼빵",
+              "통밀빵과 식빵"
+            ],
+            "evidence": "작은 오븐 하나로 여러 판을 굽다 보니 첫 판에는 굽는 시간이 비슷한 통밀빵과 소금빵을 넣었다.",
+            "kind": "사실"
+          },
+          {
+            "prompt": "처음에 종류마다 따로 뺀 수량은?",
+            "choices": [
+              "네 개",
+              "두 개",
+              "세 개",
+              "한 개"
+            ],
+            "evidence": "처음에는 빵을 종류마다 네 개씩 따로 뺐지만, 금요일 외에는 예약이 드물었다.",
+            "kind": "사실"
+          },
+          {
+            "prompt": "예약 번호를 적은 곳은?",
+            "choices": [
+              "봉지와 예약표",
+              "빵 껍질과 진열대",
+              "오븐과 매장 문",
+              "봉지와 오븐"
+            ],
+            "evidence": "예약 번호는 봉지와 예약표 양쪽에 연필로 적었다.",
+            "kind": "사실"
+          },
+          {
+            "prompt": "찾아간 예약의 연락처를 지운 때는?",
+            "choices": [
+              "문을 닫을 때",
+              "예약을 받을 때",
+              "빵을 굽기 전에",
+              "손님이 늦는다고 할 때"
+            ],
+            "evidence": "단골이 신청할 때마다 필요 이상으로 정보를 적을 까닭은 없어서, 빵을 찾아간 예약의 연락처는 문을 닫을 때 지웠다.",
+            "kind": "사실"
+          },
+          {
+            "prompt": "고정 수량을 빼는 방식을 바꾼 까닭은?",
+            "choices": [
+              "찾는 사람이 적은 날에는 예약분이 남아서",
+              "아침에 오븐을 켤 수 없어서",
+              "연필을 구하기 어려워서",
+              "빵을 종류별로 나눌 수 없어서"
+            ],
+            "evidence": "처음에는 빵을 종류마다 네 개씩 따로 뺐지만, 금요일 외에는 예약이 드물었다.",
+            "kind": "추론"
+          },
+          {
+            "prompt": "두 곳에 같은 번호를 쓰면 어떤 일을 하기 쉬워지나요?",
+            "choices": [
+              "손님의 예약에 맞는 봉지 찾기",
+              "오븐 온도를 낮추기",
+              "빵을 더 빨리 굽기",
+              "진열대를 씻기"
+            ],
+            "evidence": "예약 번호는 봉지와 예약표 양쪽에 연필로 적었다.",
+            "kind": "추론"
+          },
+          {
+            "prompt": "글의 중심 내용은?",
+            "choices": [
+              "빵집이 저녁 손님을 위해 예약 절차를 만들고 다듬었다",
+              "하천 옆 가게에서 잼을 만드는 방법",
+              "금요일마다 새 오븐을 사는 이유",
+              "진열대 가구를 직접 만드는 과정"
+            ],
+            "evidence": "도현은 저녁에 들르는 사람이 빵을 미리 맡아 둘 수 있도록 종이 예약표를 만들었다.",
+            "kind": "요지"
+          }
+        ]
+      },
+      {
+        "id": "p6",
+        "title": "교실의 씨앗 봉투",
+        "body": "학교 과학실에는 창문을 따라 얕은 선반이 있다. 가을을 맞아 수업에서 거둔 씨앗을 모으기로 한 학생들은 처음에 마른 꽃에서 나온 씨앗을 접시마다 나눠 담았다. 민재는 화단 이름을 잊어버리지 않으려고 채집하자마자 접시 옆에 작은 카드를 두었다. 오전에 거둔 것은 창에서 가까운 칸, 오후에 거둔 것은 벽 쪽 칸에 놓았다.\n햇볕에 잠깐 둔 씨앗부터 봉투에 넣으려 하자 지도 교사는 바람이 통하는 그늘에서 충분히 말려 보라고 했다. 한 무리의 씨앗은 겉은 말라 보였지만, 밑에 깔린 종이에는 습기가 남아 있었다. 민재는 종이를 갈고 씨앗이 포개지지 않게 펼친 뒤, 며칠 동안 매일 뒤집어 상태를 살폈다. 봉투를 묶는 일은 젖은 종이가 더는 나오지 않는 날에 마쳤다.\n일부 학생은 화단 이름을 봉투의 겉에만 적었다. 봉투를 연습 삼아 바구니에 포개 놓았더니, 위에 있는 봉투가 아래 봉투의 이름을 가렸다. 지호는 봉투 윗부분에 종이 귀를 붙이고 짧은 이름을 세로로 적었다. 이름이 먼 쪽에서도 보이자 다른 학생들도 귀를 달면서 채집 날짜는 봉투 속 카드에 따로 적었다. 봉투를 옮겨도 카드가 섞이지 않게 봉투마다 접힌 틈을 종이 집게로 고정했다.\n겨울 방학을 앞두고 학생들은 봉투를 보관할 상자를 찾았다. 학생들은 창에서 먼 서랍을 비우고 종이 상자를 넣었다. 상자 뚜껑에는 어느 화단에서 어떤 씨앗을 거뒀는지 차례로 적은 종이를 붙였다. 봄에 같은 자리에 다시 심을 학생은 상자를 열기 전에 이 종이에서 필요한 이름을 살피기로 했다.",
+        "questions": [
+          {
+            "prompt": "오전 채집분을 어디에 놓았나요?",
+            "choices": [
+              "창에서 가까운 칸",
+              "벽 쪽 칸",
+              "복도 선반",
+              "서랍 속"
+            ],
+            "evidence": "오전에 거둔 것은 창에서 가까운 칸, 오후에 거둔 것은 벽 쪽 칸에 놓았다.",
+            "kind": "사실"
+          },
+          {
+            "prompt": "종이를 갈고 민재가 매일 한 일은?",
+            "choices": [
+              "씨앗을 뒤집어 살폈다",
+              "봉투를 바구니에 담았다",
+              "접시를 모두 씻었다",
+              "새로 씨앗을 심었다"
+            ],
+            "evidence": "민재는 종이를 갈고 씨앗이 포개지지 않게 펼친 뒤, 며칠 동안 매일 뒤집어 상태를 살폈다.",
+            "kind": "사실"
+          },
+          {
+            "prompt": "종이 귀에 무엇을 썼나요?",
+            "choices": [
+              "짧은 이름",
+              "채집 날짜",
+              "다음 반 이름",
+              "교사 서명"
+            ],
+            "evidence": "지호는 봉투 윗부분에 종이 귀를 붙이고 짧은 이름을 세로로 적었다.",
+            "kind": "사실"
+          },
+          {
+            "prompt": "종이 상자는 어디에 보관했나요?",
+            "choices": [
+              "창에서 먼 서랍",
+              "과학실 창틀",
+              "복도 문 옆",
+              "화단 한가운데"
+            ],
+            "evidence": "학생들은 창에서 먼 서랍을 비우고 종이 상자를 넣었다.",
+            "kind": "사실"
+          },
+          {
+            "prompt": "겉모습만 보고 마르는 일을 끝내면 안 되는 이유는?",
+            "choices": [
+              "겉이 말라 보여도 밑에 습기가 남을 수 있어서",
+              "종이 집게에 숫자가 없어서",
+              "반드시 밤에 수확해야 해서",
+              "바구니가 부족해서"
+            ],
+            "evidence": "한 무리의 씨앗은 겉은 말라 보였지만, 밑에 깔린 종이에는 습기가 남아 있었다.",
+            "kind": "추론"
+          },
+          {
+            "prompt": "상자를 열기 전에 씨앗 이름을 어떻게 확인할 수 있나요?",
+            "choices": [
+              "뚜껑의 목록을 읽어서",
+              "창문 쪽 선반을 세어서",
+              "채집 시간을 맞혀서",
+              "봉투 무게를 재어서"
+            ],
+            "evidence": "상자 뚜껑에는 어느 화단에서 어떤 씨앗을 거뒀는지 차례로 적은 종이를 붙였다.",
+            "kind": "추론"
+          },
+          {
+            "prompt": "글의 중심 내용은?",
+            "choices": [
+              "학생들이 씨앗을 말리고 이름을 붙여 다음 반에 남긴 과정",
+              "새 선반을 제작하는 방법",
+              "낡은 꽃을 골라 버리는 기준",
+              "과학실 창을 청소하는 절차"
+            ],
+            "evidence": "봄에 같은 자리에 다시 심을 학생은 상자를 열기 전에 이 종이에서 필요한 이름을 살피기로 했다.",
+            "kind": "요지"
+          }
+        ]
+      }
+    ];
+
+    function verifyPassages() {
+      let count = 0;
+      if (passages.length !== 6 || new Set(passages.map(passage => passage.id)).size !== 6) {
+        throw new Error('서로 다른 지문 6편이 필요해요.');
+      }
+      for (const passage of passages) {
+        if (passage.body.length < 600 || passage.body.length > 750 || passage.questions.length !== 7) {
+          throw new Error('지문 분량 또는 문제 수 확인: ' + passage.id);
+        }
+        if (passage.questions.map(question => question.kind).join() !== '사실,사실,사실,사실,추론,추론,요지') {
+          throw new Error('문제 유형 확인: ' + passage.id);
+        }
+        for (const question of passage.questions) {
+          if (question.choices.length !== 4 || new Set(question.choices).size !== 4 ||
+              !passage.body.split(/(?<=\.)\s+/).includes(question.evidence)) {
+            throw new Error('문제 근거 확인: ' + passage.id + ' ' + question.prompt);
+          }
+          count++;
+        }
+      }
+      return count;
+    }
+
+    const game = 'readingdiag';
+    let current;
+    let startTime;
+    let elapsed;
+    let responses;
+    let seen = [];
+    let stage = 'intro';
+
+    function changeStage(next, focus) {
+      for (const id of ['intro', 'reading', 'quiz', 'result']) $(id).hidden = id !== next;
+      stage = next;
+      $(focus).focus();
+    }
+
+    function intro(focus = true) {
+      const last = BP.recent(game, 1, 1)[0];
+      const days = last ? Math.max(0, Math.floor((Date.now() - Date.parse(last.playedAt)) / 86400000)) : 0;
+      $('last').textContent = last ? '마지막 점검 · ' + days + '일 전' : '아직 점검 기록이 없어요.';
+      if (focus) changeStage('intro', 'start');
+    }
+
+    $('start').addEventListener('click', () => {
+      const previous = [...seen, ...BP.recent(game, 1, 2).map(entry => entry.metrics.passageId)];
+      const avoid = [...new Set(previous)].slice(0, 2);
+      const pool = passages.filter(passage => !avoid.includes(passage.id));
+      current = pool[Math.floor(Math.random() * pool.length)];
+      seen = [current.id, ...seen].slice(0, 2);
+      responses = [];
+      $('title').textContent = current.title;
+      $('passage').replaceChildren(...current.body.split('\n').map(text => {
+        const paragraph = document.createElement('p');
+        paragraph.textContent = text;
+        return paragraph;
+      }));
+      startTime = performance.now();
+      changeStage('reading', 'title');
+    });
+
+    $('read').addEventListener('click', () => {
+      if (stage !== 'reading') return;
+      elapsed = Math.max(1, performance.now() - startTime);
+      $('passage').replaceChildren();
+      changeStage('quiz', 'question');
+      ask();
+    });
+
+    function ask() {
+      const index = responses.length;
+      const question = current.questions[index];
+      $('question').textContent = (index + 1) + ' / 7 · ' + question.prompt;
+      const choices = question.choices.slice();
+      for (let i = choices.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [choices[i], choices[j]] = [choices[j], choices[i]];
+      }
+      $('answers').replaceChildren(...choices.map(text => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = text;
+        button.addEventListener('click', () => {
+          if (stage !== 'quiz' || responses.length !== index) return;
+          responses.push(text);
+          if (responses.length === current.questions.length) finish();
+          else ask();
+        });
+        return button;
+      }));
+      $('question').focus();
+    }
+
+    function finish() {
+      const exactCpm = Array.from(current.body.replace(/\s/g, '')).length * 60000 / elapsed;
+      const cpm = Math.round(exactCpm * 10) / 10;
+      const total = current.questions.length;
+      const correct = current.questions.filter((question, index) => question.choices[0] === responses[index]).length;
+      const ratio = correct / total;
+      const comprehension = Math.round(ratio * 1000) / 10;
+      const recent = BP.list({ game }).filter(entry => !entry.metrics.suspicious && Number.isFinite(entry.metrics.cpm)).slice(0, 5);
+      const average = recent.length ? recent.reduce((sum, entry) => sum + entry.metrics.cpm, 0) / recent.length : 500;
+      const fast = exactCpm >= average;
+      const label = comprehension >= 71 ? (fast ? '빠르고 꼼꼼형' : '꼼꼼형') : (fast ? '속도형' : '천천히형');
+      const suspicious = elapsed < 15000 || exactCpm > 2000;
+      const score = Math.round(exactCpm * ratio * 10) / 10;
+      const best = BP.best(game, 1);
+      BP.save({ game, level: 1, options: {}, metrics: { cpm, correct, total, comprehension, label, passageId: current.id, suspicious }, score });
+      const compare = suspicious ? '최고 기록 비교 제외' : best ? '이전 최고 ' + best.score + '자/분' : '첫 비교 기록';
+      $('summary').textContent = '읽기 ' + cpm + '자/분 · 이해도 ' + comprehension + '% (' + correct + '/' + total +
+        ') · 이해 반영 속도 ' + score + '자/분 · ' + label + ' (기록 비교용 라벨이에요) · ' + compare;
+      $('warning').textContent = suspicious ? '너무 빨리 넘긴 것 같아요. 다시 해 볼까요?' : '';
+      $('review').replaceChildren(...current.questions.map((question, index) => {
+        const item = document.createElement('li');
+        const title = document.createElement('strong');
+        title.textContent = question.prompt;
+        const answer = document.createElement('p');
+        answer.textContent = '내 답 ' + responses[index] + ' · 정답 ' + question.choices[0];
+        const evidence = document.createElement('blockquote');
+        evidence.textContent = question.evidence;
+        item.append(title, answer, evidence);
+        return item;
+      }));
+      const history = BP.recent(game, 1, 5);
+      const max = Math.max(1, ...history.map(entry => entry.score));
+      $('recent').replaceChildren(...history.map(entry => {
+        const item = document.createElement('li');
+        item.style.setProperty('--percent', Math.max(0, entry.score / max * 100) + '%');
+        item.textContent = new Date(entry.playedAt).toLocaleDateString('ko-KR') + ' · ' + entry.score +
+          '자/분' + (entry.metrics.suspicious ? ' · 빠른 넘김 표시' : '');
+        return item;
+      }));
+      changeStage('result', 'result-title');
+    }
+
+    for (const button of document.querySelectorAll('[data-quit]')) {
+      button.addEventListener('click', () => {
+        $('passage').replaceChildren();
+        intro();
+      });
+    }
+    $('again').addEventListener('click', intro);
+    verifyPassages();
+    intro(false);
+  </script>
+</body>
+</html>

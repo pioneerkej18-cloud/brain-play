@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>두뇌 놀이터</title>
+  <link rel="stylesheet" href="assets/css/common.css">
+  <style>
+    main { padding-block: 1rem 1.75rem; }
+    h1, h2, p { margin-block: 0 .65rem; }
+    h1 { font-size: clamp(1.75rem, 6vw, 2.5rem); }
+    .panel { padding: clamp(10px, 3vw, 24px); background: var(--sand); border-radius: .85rem; }
+    .tile { display: grid; gap: .5rem; }
+    .tile h2 { margin: 0; font-size: clamp(1.25rem, 4vw, 1.75rem); }
+    .tile p { margin: 0; color: var(--ink); opacity: .8; }
+    .meta { display: flex; gap: 1rem; flex-wrap: wrap; font-size: .9rem; }
+    .stat { display: flex; gap: .3rem; align-items: baseline; }
+    .stat dt { font-weight: normal; }
+    .stat dd { margin: 0; font-weight: bold; font-variant-numeric: tabular-nums; }
+    .actions { display: flex; gap: .5rem; margin-top: .5rem; }
+    .actions > * { flex: 1; }
+    .recent { margin-top: 1.5rem; }
+    .list { list-style: none; padding: 0; }
+    .list li { border-bottom: 1px solid var(--sand); }
+    .list li:last-child { border-bottom: none; }
+    .list a { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .75rem; align-items: center; min-height: 48px; padding: .5rem 0; color: inherit; text-decoration: none; }
+    .list .name { font-weight: 500; }
+    .list .score { color: var(--teal); font-variant-numeric: tabular-nums; }
+    .list .date { font-size: .85rem; color: var(--ink); opacity: .6; }
+    .empty { text-align: center; padding: 1rem; color: var(--ink); opacity: .6; }
+    @media (max-width: 600px) { .actions { flex-direction: column; } }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell">
+      <a class="touch-link" href="index.html">두뇌 놀이터</a>
+      <nav class="site-nav" aria-label="사이트 메뉴">
+        <a class="touch-link" href="index.html" aria-current="page">홈</a>
+        <a class="touch-link" href="games.html">게임</a>
+        <a class="touch-link" href="tools.html">도구</a>
+        <a class="touch-link" href="records.html">기록</a>
+      </nav>
+    </div>
+  </header>
+  <main class="shell">
+    <h1>두뇌 놀이터</h1>
+    <p>숫자·위치·색·계산을 번갈아 즐기며 내 기록을 쌓아보세요.</p>
+
+    <section id="today" class="panel tile" aria-label="오늘의 한 판">
+      <h2>오늘의 한 판</h2>
+      <h3 id="today-name"></h3>
+      <p id="today-desc"></p>
+      <p id="today-tip" style="font-size:.9rem;opacity:.8;"></p>
+      <div class="meta" id="today-meta"></div>
+      <div class="actions">
+        <a id="today-link" class="button primary" href="#">시작하기</a>
+        <a class="button" href="games.html">전체 게임 보기</a>
+      </div>
+    </section>
+
+    <section class="recent panel" aria-label="최근 기록">
+      <h2>최근 기록</h2>
+      <ol id="recent-list" class="list" aria-label="최신 순으로 최대 3건"></ol>
+      <p id="recent-empty" class="empty" hidden>아직 기록이 없어요. 게임을 한 판 해보세요.</p>
+    </section>
+
+    <section class="panel" style="margin-top:1rem;text-align:center;">
+      <a class="touch-link" href="about.html">이용 안내 · 면책 · 개인정보</a>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="shell">
+      <p>의학적 효과를 보장하지 않는 놀이·기록 도구입니다.</p>
+      <p>기기를 바꾸면 기록이 이어지지 않아요. <a class="touch-link" href="records.html">기록 내보내기·가져오기</a></p>
+    </div>
+  </footer>
+  <script src="assets/js/storage.js" defer></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      'use strict';
+
+      const GAMES = BP.games;
+
+      const games = Object.values(GAMES).filter(game => !game.section);
+      const todayIndex = new Date().getDate() % games.length;
+      const today = games[todayIndex];
+
+      document.getElementById('today-name').textContent = today.name;
+      document.getElementById('today-desc').textContent = today.desc;
+      document.getElementById('today-tip').textContent = '팁: ' + today.tip;
+      document.getElementById('today-link').href = BP.gamePath(today.id);
+
+      const levelMap = BP.levelLabels;
+
+      function renderTodayMeta() {
+        const best = BP.best(today.id);
+        const meta = document.getElementById('today-meta');
+        if (best) {
+          const levelLabel = levelMap[today.id][best.level] || '레벨 ' + best.level;
+          meta.innerHTML = '<div class="stat"><dt>최고 기록</dt><dd>' + formatScore(today.id, best.score) + '</dd></div>' +
+            '<div class="stat"><dt>난이도</dt><dd>' + levelLabel + '</dd></div>' +
+            '<div class="stat"><dt>날짜</dt><dd>' + new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium' }).format(new Date(best.playedAt)) + '</dd></div>';
+        } else {
+          meta.innerHTML = '<div class="stat"><dt>첫 도전</dt><dd>아직 기록이 없어요</dd></div>';
+        }
+      }
+
+      function formatScore(game, score) {
+        if (game === "readingdiag" || game === "speedreading") return score + "자/분";
+        if (game === 'schulte' || game === 'schultesplit') return (score / 1000).toFixed(2) + '초';
+        if (game === 'nback') return score.toFixed(1) + '%';
+        if (game === 'stroop') return score.toFixed(1) + '점';
+        return score + (game === 'chunking' ? '자' : '점');
+      }
+
+      function renderRecent() {
+        const list = document.getElementById('recent-list');
+        const empty = document.getElementById('recent-empty');
+        const all = BP.list({ limit: 3 });
+        if (all.length === 0) {
+          empty.hidden = false;
+          return;
+        }
+        empty.hidden = true;
+        list.replaceChildren(...all.map(entry => {
+          const item = document.createElement('li');
+          const link = document.createElement('a');
+          link.href = BP.gamePath(entry.game);
+          const name = document.createElement('span');
+          const score = document.createElement('span');
+          const date = document.createElement('span');
+          name.className = 'name';
+          name.textContent = GAMES[entry.game].name + ' · ' + (levelMap[entry.game][entry.level] || '레벨 ' + entry.level);
+          score.className = 'score';
+          score.textContent = formatScore(entry.game, entry.score);
+          date.className = 'date';
+          date.textContent = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(entry.playedAt));
+          link.append(name, score, date);
+          item.append(link);
+          return item;
+        }));
+      }
+
+      renderTodayMeta();
+      renderRecent();
+    });
+  </script>
+</body>
+</html>

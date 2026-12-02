@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>달라진 그림 찾기 | 두뇌 놀이터</title>
+  <link rel="stylesheet" href="../assets/css/common.css">
+  <script src="../assets/js/storage.js" defer></script>
+  <style>
+    main { padding-block: 1rem 1.75rem; }
+    h1, h2, p { margin-block: 0 .65rem; }
+    .panel { padding: clamp(10px, 3vw, 24px); background: var(--sand); border-radius: .85rem; }
+    form { display: grid; gap: .5rem; margin-top: 1rem; }
+    select { width: 100%; min-width: 0; padding-inline: .3rem; }
+    .check { display: flex; align-items: center; gap: .5rem; min-height: 48px; cursor: pointer; }
+    .check input { width: 1.25rem; height: 1.25rem; accent-color: var(--teal); }
+    .count { text-align: center; font-size: 3rem; font-weight: bold; padding-block: 2rem; }
+    .actions, .stats { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .actions { margin-top: .75rem; }
+    .actions > *, .stats > * { flex: 1; text-align: center; }
+    .stats { margin: 0 0 .75rem; }
+    dt { font-size: .85rem; }
+    dd { margin: 0; font-size: clamp(1rem, 5vw, 1.6rem); font-weight: bold; }
+    .badge { background: var(--teal); color: white; padding: .15rem .5rem; border-radius: .4rem; display: inline-block; }
+    #history { padding: 0; list-style: none; }
+    #history li { display: grid; grid-template-columns: 2.5em 1fr auto; align-items: center; gap: .5rem; }
+    .track { background: var(--cream); border-radius: .3rem; }
+    .bar { display: block; height: .65rem; background: var(--teal); border-radius: inherit; }
+    #message { min-height: 1.55em; }
+    @media (max-width: 600px) { #result .actions { flex-direction: column; } }
+    .scene { display: block; width: min(100%, 400px); height: auto; margin-inline: auto; border-radius: .65rem; background: var(--cream); color: var(--ink); }
+    #scene { border-radius: 0; touch-action: manipulation; }
+    #scene[data-phase="search"] { cursor: crosshair; }
+    #scene:focus:not(:focus-visible) { outline: none; }
+    #review section { margin-block: 1rem; }
+    #review h3 { margin-bottom: .4rem; }
+  </style>
+</head>
+<body>
+  <header class="site-header"><div class="shell">
+    <a class="touch-link" href="../index.html">두뇌 놀이터</a>
+    <nav class="site-nav" aria-label="사이트 메뉴">
+      <a class="touch-link" href="../index.html">홈</a>
+      <a class="touch-link" href="../games.html">게임</a>
+      <a class="touch-link" href="../records.html">기록</a>
+    </nav>
+  </div></header>
+  <main class="shell">
+    <h1>달라진 그림 찾기</h1>
+    <p id="memory" role="status" hidden>이 기록은 창을 닫으면 사라져요.</p>
+    <section id="setup" class="panel" aria-label="게임 설정">
+      <p id="description"></p>
+      <p id="tip"></p>
+      <form id="settings">
+        <label for="level">난이도</label>
+        <select id="level"></select>
+        <label class="check"><input type="checkbox" id="practice"> 연습 1회 (기록 저장 안 함)</label>
+        <button class="primary" type="submit">시작</button>
+      </form>
+    </section>
+    <section id="countdown" class="panel" aria-label="카운트다운" hidden>
+      <div id="count" class="count" role="status" tabindex="-1"></div>
+      <button id="cancel" type="button">그만두기</button>
+    </section>
+    <section id="play" class="panel" aria-label="게임 진행" hidden>
+      <dl class="stats">
+        <div><dt>남은 시간</dt><dd id="clock">—</dd></div>
+        <div><dt>진행</dt><dd id="progress"></dd></div>
+        <div><dt>점수</dt><dd id="score"></dd></div>
+      </dl>
+      <p id="paused" tabindex="-1" hidden>일시정지 중이에요.</p>
+      <div id="activity" tabindex="-1">
+        <p id="message" role="status"></p>
+        <svg id="scene" class="scene" viewBox="0 0 320 320" tabindex="-1" role="img" aria-label="장면"></svg>
+        <div class="actions">
+          <button id="done" class="primary" type="button" hidden>다 찾았어요</button>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="pause" type="button">일시정지</button>
+        <button id="quit" type="button">그만두기</button>
+      </div>
+    </section>
+    <section id="result" class="panel" aria-label="게임 결과" hidden>
+      <h2 id="result-title" tabindex="-1">달라진 그림 찾기 결과</h2>
+      <p id="result-meta"></p>
+      <dl id="metrics" class="stats"></dl>
+      <div id="review"></div>
+      <p id="comparison"></p>
+      <p id="record-badge" class="badge" hidden>신기록</p>
+      <h3>같은 난이도 최근 5회</h3>
+      <p id="no-history" hidden>저장된 기록이 없어요.</p>
+      <ol id="history" aria-label="오래된 기록부터 표시"></ol>
+      <div class="actions">
+        <button id="replay" class="primary" type="button">같은 설정으로 다시</button>
+        <button id="change" type="button">난이도 바꾸기</button>
+        <a class="button" href="../games.html">게임 목록</a>
+        <a class="button" href="../index.html">홈</a>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer"><div class="shell">
+    <p>의학적 효과를 보장하지 않는 놀이·기록 도구입니다.</p>
+    <p>기기를 바꾸면 기록이 이어지지 않아요. <a class="touch-link" href="../records.html">기록 내보내기·가져오기</a></p>
+  </div></footer>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      'use strict';
+
+      const game = 'spotdiff';
+      const get = id => document.getElementById(id);
+      const { desc, tip } = BP.games[game];
+      const levels = BP.levelLabels[game];
+      const node = (tag, text, className) => {
+        const element = document.createElement(tag);
+        element.textContent = text;
+        if (className) element.className = className;
+        return element;
+      };
+      const svg = (tag, attributes) => {
+        const element = document.createElementNS('http://www.w3.org/2000/svg', tag);
+        for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
+        return element;
+      };
+
+      get('description').textContent = desc;
+      get('tip').textContent = '팁: ' + tip;
+      get('level').replaceChildren(...Object.entries(levels).map(([value, label]) => new Option(label, value)));
+      get('memory').hidden = !BP.isMemory;
+      window.addEventListener('bp:memory', () => { get('memory').hidden = false; });
+
+      let screen = 'setup';
+      let run;
+      let timer;
+      let phase;
+      let pausedAt = null;
+
+      function show(next, focus) {
+        screen = next;
+        for (const id of ['setup', 'countdown', 'play', 'result']) get(id).hidden = id !== next;
+        get(focus).focus();
+      }
+
+      function stopTimer() {
+        clearTimeout(timer);
+        phase = null;
+      }
+
+      function tick() {
+        const remaining = phase.end - performance.now();
+        if (screen === 'play') get('clock').textContent = Math.max(0, Math.ceil(remaining / 1000)) + '초';
+        if (remaining > 0) {
+          timer = setTimeout(tick, Math.min(remaining, 100));
+          return;
+        }
+        const advance = phase.advance;
+        stopTimer();
+        advance();
+      }
+
+      function wait(ms, advance) {
+        stopTimer();
+        phase = { end: performance.now() + ms, advance };
+        tick();
+      }
+
+      function readyForInput() {
+        stopTimer();
+        get('clock').textContent = '—';
+      }
+
+      function hud(progress, score) {
+        get('progress').textContent = progress;
+        get('score').textContent = score + '점';
+      }
+
+      function begin(level, practice) {
+        stopTimer();
+        pausedAt = null;
+        run = { level, practice, ...BP.levelDetails[game][level - 1] };
+        get('paused').hidden = true;
+        get('activity').hidden = false;
+        get('pause').textContent = '일시정지';
+        let count = 3;
+        get('count').textContent = count;
+        show('countdown', 'count');
+        function countDown() {
+          count -= 1;
+          if (!count) {
+            show('play', 'activity');
+            initialize();
+            return;
+          }
+          get('count').textContent = count;
+          wait(1000, countDown);
+        }
+        wait(1000, countDown);
+      }
+
+      function finish(score, metrics, values) {
+        if (screen !== 'play') return;
+        stopTimer();
+        const { level, practice } = run;
+        const playedAt = new Date().toISOString();
+        const best = BP.best(game, level);
+        if (!practice) BP.save({ game, level, options: {}, score, metrics: { ...metrics, level }, playedAt });
+        get('result-meta').textContent = levels[level] + ' · ' +
+          new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium' }).format(new Date(playedAt));
+        get('metrics').replaceChildren(...values.map(([label, value]) => {
+          const group = node('div', '');
+          group.append(node('dt', label), node('dd', value));
+          return group;
+        }));
+        const delta = best ? score - best.score : 0;
+        get('comparison').textContent = (practice ? '연습 기록은 저장하지 않아요. ' : '') +
+          (best ? '내 최고 대비 ' + (delta >= 0 ? '+' : '−') + Math.abs(delta) + '점 (최고 ' + best.score + '점)' :
+            '비교할 이전 최고 기록이 없어요.');
+        get('record-badge').hidden = practice || Boolean(best && score <= best.score);
+        const history = BP.recent(game, level).reverse();
+        const maximum = Math.max(1, ...history.map(entry => entry.score));
+        get('no-history').hidden = history.length > 0;
+        get('history').replaceChildren(...history.map((entry, index) => {
+          const row = node('li', '');
+          const track = node('span', '', 'track');
+          track.setAttribute('aria-hidden', 'true');
+          const bar = node('span', '', 'bar');
+          bar.style.width = (100 * entry.score / maximum) + '%';
+          track.append(bar);
+          row.append(node('span', (index + 1) + '회'), track, node('span', entry.score + '점'));
+          return row;
+        }));
+        show('result', 'result-title');
+      }
+
+      get('settings').addEventListener('submit', event => {
+        event.preventDefault();
+        begin(Number(get('level').value), get('practice').checked);
+        get('practice').checked = false;
+      });
+      get('pause').addEventListener('click', () => {
+        const now = performance.now();
+        const resuming = pausedAt !== null;
+        if (resuming) {
+          const pausedMs = now - pausedAt;
+          pausedAt = null;
+          if (phase) phase.end += pausedMs;
+          if (run.studyStarted !== undefined) run.studyStarted += pausedMs;
+        } else {
+          pausedAt = now;
+          clearTimeout(timer);
+        }
+        get('paused').hidden = resuming;
+        get('activity').hidden = !resuming;
+        get('pause').textContent = resuming ? '일시정지' : '계속하기';
+        get(resuming ? 'activity' : 'paused').focus();
+        if (resuming && phase) tick();
+      });
+      function quit() {
+        stopTimer();
+        show('setup', 'level');
+      }
+      get('cancel').addEventListener('click', quit);
+      get('quit').addEventListener('click', quit);
+      get('replay').addEventListener('click', () => begin(run.level, run.practice));
+      get('change').addEventListener('click', () => show('setup', 'level'));
+
+      const parts = [
+        ['집', 'M-13 0 0-13 13 0M-10-2v14h20V-2M-3 12V3h6v9'],
+        ['나무', 'M0-14-8-5h4l-8 11h24L4-5h4zM0 6v8'],
+        ['구름', 'M-9 7a5 5 0 0 1-1-10 7 7 0 0 1 13-3 7 7 0 0 1 5 13Z'],
+        ['해', 'M0-14v4m0 20v4m-14-14h4m20 0h4m-24-10 3 3m14 14 3 3m0-20-3 3m-14 14-3 3M6 0A6 6 0 1 1-6 0 6 6 0 0 1 6 0Z'],
+        ['울타리', 'M-12 10V-5l3-4 3 4v15m3 0V-5l3-4 3 4v15m3 0V-5l3-4 3 4v15M-13-2h26m-26 7h26'],
+        ['꽃', 'M0 2v12m0-5q-6 1-8-4m8 5q6 0 8-5M0-8q-7-7-9 0-1 4 5 4-5 5 0 7 2 1 4-3 4 6 7 1 2-3-3-5 7 0 4-6-3-5-8 2Z'],
+        ['새', 'M-13 0l6 2q4-1 8-8 6-8 11 0l2 1-3 2q-3 10-13 10h-7zM-3 7l2 5m4-5 2 5m2-19h.1'],
+        ['자동차', 'M-13 1l4-8H8l5 8v7h-26zm0 0h26M-9 8v3m18-3v3M-9 5h3m12 0h3'],
+        ['텐트', 'M-13 11 0-13 13 11zm7 0 6-12 6 12M0-13v12'],
+        ['버섯', 'M-13 1a13 13 0 1 1 26 0ZM-3 1l-2 11H5L3 1M-6-5h.1M0-9h.1m6 4h.1'],
+        ['우산', 'M-13 0a13 13 0 1 1 26 0ZM0 0v10a3 3 0 0 0 6 0'],
+        ['깃발', 'M-8 13v-26m0 2q6-4 12 0t9 0v13Q7 6 2 2t-10 0'],
+        ['벤치', 'M-12-7h24v7h-24zm0 10h24v4h-24zm3 4v5m18-5v5M-9 0v3m18-3v3'],
+        ['연', 'M0-14 10-3 0 8-10-3zM-10-3h20M0-14V8q-5 4 0 6'],
+        ['달', 'M6-13A13 13 0 1 0 13 6 13 13 0 0 1 6-13Z'],
+        ['산', 'M-14 10-4-10l7 9 4-5 7 16ZM-8-3l4 3 4-4'],
+        ['배', 'M-13 6h26l-4 6H-8zM-1-12V3h-9zm3 5 8 10H2Z'],
+        ['다리', 'M-13-6h26v15H9a9 9 0 0 0-18 0h-4zm0 4h26M-9-10v4m6-4v4m6-4v4m6-4v4'],
+        ['화분', 'M-9 0H9L6 12H-6zm9 0v-12m0 8q-8 0-8-7 7 0 8 7Zm0-2q0-7 8-7-1 7-8 7Z'],
+        ['자전거', 'M-4 6a5 5 0 1 1-10 0 5 5 0 0 1 10 0Zm18 0a5 5 0 1 1-10 0 5 5 0 0 1 10 0ZM-9 6l5-11L3 6H-9M3 6 7-9h5M-7-5h5'],
+        ['눈사람', 'M5-7a5 5 0 1 1-10 0 5 5 0 0 1 10 0Zm3 12a8 8 0 1 1-16 0A8 8 0 0 1 8 5ZM-8 3l-5-4M8 3l5-4M0 3h.1m0 5h.1'],
+        ['표지판', 'M-2 13V2m4 11V2M-12-8H8l5 5-5 5h-20Zm10 0v-4h4v4'],
+        ['분수', 'M-13 6h26l-4 6H-9zm13 0v-9m-9 4c-1-8 9-9 9-4 0-5 10-4 9 4M-5-8l-3-3m13 3 3-3'],
+        ['가로등', 'M0 13V-8q0-5 6-5h4m-14 26h8m2-26v7h7v-7M7-3l-1 3m6-3 1 3']
+      ];
+      const colors = ['#0f766e', '#a34316', '#2b2622', '#376849'];
+      const size = 320;
+      const hitRadius = 28;
+      const sceneBoard = get('scene');
+      const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+      function randomStream(seed) {
+        let state = seed >>> 0;
+        return () => {
+          state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+          return state / 4294967296;
+        };
+      }
+
+      function generateScene(seed, level) {
+        const random = randomStream(seed);
+        function shuffle(items) {
+          const order = [...items];
+          for (let i = order.length - 1; i > 0; i -= 1) {
+            const j = Math.floor(random() * (i + 1));
+            [order[i], order[j]] = [order[j], order[i]];
+          }
+          return order;
+        }
+        const { changes, parts: count } = BP.levelDetails[game][level - 1];
+        // Independent cells keep both versions and all hit areas separate.
+        const cells = shuffle(Array.from({ length: 25 }, (_, index) => ({
+          x: 32 + (index % 5) * 64 + Math.floor(random() * 5) - 2,
+          y: 32 + Math.floor(index / 5) * 64 + Math.floor(random() * 5) - 2
+        })));
+        const types = shuffle(parts.map((_, index) => index));
+        function part(index) {
+          return { ...cells[index], type: types[index], scale: 1, color: Math.floor(random() * colors.length) };
+        }
+        const original = Array.from({ length: count }, (_, index) => part(index));
+        const changed = [...original];
+        const recipes = [
+          ['remove', 'move', 'add'],
+          ['remove', 'move', 'add', 'color'],
+          ['remove', 'move', 'add', 'color', 'size'],
+          ['remove', 'move', 'add', 'color', 'size', 'color'],
+          ['remove', 'move', 'add', 'color', 'size', 'color', 'size']
+        ];
+        let unused = count;
+        const order = shuffle(original.map((_, index) => index));
+        const targets = shuffle(recipes[level - 1]).map((kind, index) => {
+          const partIndex = order[index];
+          const before = original[partIndex];
+          let after = before;
+          if (kind === 'remove') after = null;
+          if (kind === 'move') after = { ...before, ...cells[unused++] };
+          if (kind === 'color') after = { ...before, color: (before.color + 1 + Math.floor(random() * 3)) % colors.length };
+          if (kind === 'size') after = { ...before, scale: random() < .5 ? .7 : 1.3 };
+          if (kind === 'add') {
+            after = part(unused++);
+            changed.push(after);
+          } else changed[partIndex] = after;
+          const { x, y, type } = after || before;
+          return { x, y, type, kind, from: kind === 'move' ? before : null };
+        });
+        if (targets.length !== changes) throw new Error('변화 수가 난이도와 달라요.');
+        return { original, changed: changed.filter(Boolean), targets };
+      }
+
+      function draw(board, items, marks = []) {
+        board.replaceChildren(...items.map(item => svg('path', {
+          d: parts[item.type][1],
+          transform: 'translate(' + item.x + ' ' + item.y + ') scale(' + item.scale + ')',
+          fill: 'none', stroke: colors[item.color], 'stroke-width': 2.5, 'stroke-linejoin': 'round',
+          'stroke-linecap': 'round'
+        })));
+        for (const mark of marks) {
+          const circle = svg('circle', { cx: mark.x, cy: mark.y, r: 22, fill: 'none',
+            stroke: mark.missed ? '#a34316' : '#0f766e', 'stroke-width': 2.5,
+            'stroke-dasharray': mark.missed ? '4 3' : 'none' });
+          const symbol = svg('text', { x: mark.x + 14, y: mark.y - 13, fill: 'currentColor',
+            'font-size': 13, 'font-weight': 'bold' });
+          symbol.textContent = mark.missed ? '–' : '✓';
+          board.append(circle, symbol);
+        }
+      }
+
+      function initialize() {
+        const seed = Math.floor(Math.random() * 4294967296);
+        Object.assign(run, { seed, reports: [], found: 0, wrongTaps: 0, remaining: 0, stagesCleared: 0 });
+        study();
+      }
+
+      function status() {
+        hud((run.reports.length + 1) + ' / ' + run.stages, currentScore());
+      }
+
+      function currentScore() {
+        return Math.max(0, run.found * 10 + run.remaining * 2 - run.wrongTaps * 3);
+      }
+
+      function setPhase(stage, message, items) {
+        run.stage = stage;
+        get('message').textContent = message;
+        sceneBoard.dataset.phase = stage;
+        sceneBoard.tabIndex = stage === 'search' ? 0 : -1;
+        sceneBoard.setAttribute('aria-label', stage === 'search'
+          ? '달라진 그림. 방향키로 지점을 고르고 Enter로 제출해요.' : message);
+        get('done').hidden = stage !== 'search';
+        draw(sceneBoard, items);
+      }
+
+      function study() {
+        run.scene = generateScene(run.seed + Math.imul(run.reports.length, 0x9e3779b9), run.level);
+        run.hits = new Set();
+        run.attempts = run.changes + 3;
+        run.cursor = { x: 160, y: 160 };
+        status();
+        setPhase('study', '기준 그림을 기억해요.', run.scene.original);
+        wait(run.study * 1000, () => {
+          setPhase('cover', '기준 그림을 가렸어요.', []);
+          wait(1000, search);
+        });
+      }
+
+      function search() {
+        setPhase('search', '', run.scene.changed);
+        searchMessage();
+        sceneBoard.focus();
+        wait(60000, endStage);
+      }
+
+      function searchMessage(prefix = '') {
+        get('message').textContent = prefix + '발견 ' + run.hits.size + ' / ' + run.changes +
+          '곳 · 남은 시도 ' + run.attempts + '회';
+      }
+
+      function activeSearch() {
+        return screen === 'play' && pausedAt === null && run.stage === 'search';
+      }
+
+      function locate(point) {
+        if (!activeSearch()) return;
+        if (performance.now() >= phase.end) {
+          endStage();
+          return;
+        }
+        const units = size / sceneBoard.getBoundingClientRect().width;
+        const target = run.scene.targets.find(change =>
+          distance(point, change) <= hitRadius * units ||
+          (change.from && distance(point, change.from) <= hitRadius * units));
+        if (target && run.hits.has(target)) return;
+        if (target) {
+          run.hits.add(target);
+          run.found += 1;
+          redrawSearch();
+          searchMessage(run.hits.size === run.changes ? '모두 찾았어요. ' : '찾았어요. ');
+        } else {
+          run.attempts -= 1;
+          run.wrongTaps += 1;
+          if (!run.attempts) {
+            endStage();
+            return;
+          }
+          searchMessage('변화가 없는 곳이에요. ');
+        }
+        status();
+      }
+
+      function redrawSearch(showCursor = false) {
+        draw(sceneBoard, run.scene.changed, [...run.hits]);
+        if (showCursor) {
+          const { x, y } = run.cursor;
+          sceneBoard.append(svg('path', { d: 'M' + (x - 7) + ' ' + y + 'h14m-7-7v14',
+            stroke: 'currentColor', 'stroke-width': 2 }));
+        }
+      }
+
+      function endStage() {
+        if (!activeSearch()) return;
+        stopTimer();
+        const cleared = run.hits.size === run.changes;
+        run.stagesCleared += Number(cleared);
+        run.remaining += run.attempts;
+        run.reports.push({ scene: run.scene, hits: run.hits });
+        if (run.reports.length === run.stages) complete();
+        else {
+          get('activity').focus();
+          study();
+        }
+      }
+
+      function complete() {
+        const { found, changes, stages, wrongTaps, stagesCleared } = run;
+        const totalChanges = changes * stages;
+        const accuracy = 100 * found / totalChanges;
+        const score = currentScore();
+        const sentences = {
+          remove: '사라졌어요.', move: '위치가 달라졌어요.', add: '새로 나타났어요.',
+          color: '색이 달라졌어요.', size: '크기가 달라졌어요.'
+        };
+        const reports = run.reports.map(({ scene, hits }, index) => {
+          const share = hits.size / changes;
+          const stars = share === 1 ? 3 : share >= .8 ? 2 : share >= .5 ? 1 : 0;
+          const report = node('section', '');
+          const board = svg('svg', { class: 'scene', viewBox: '0 0 320 320', role: 'img', 'aria-label': '발견 및 놓친 변화 위치' });
+          const missed = scene.targets.filter(change => !hits.has(change));
+          draw(board, scene.changed, [...hits, ...missed.map(change => ({ ...change, missed: true }))]);
+          const details = node('ul', '');
+          details.append(...missed.map(({ type, kind }) => node('li', parts[type][0] + ' · ' + sentences[kind])));
+          report.append(node('h3', (index + 1) + '판 · ' + '★'.repeat(stars) + '☆'.repeat(3 - stars) +
+            ' · ' + hits.size + ' / ' + changes + '곳'), board,
+            missed.length ? details : node('p', '모든 변화를 찾았어요.'));
+          return report;
+        });
+        get('review').replaceChildren(...reports);
+        finish(score, { found, totalChanges, wrongTaps, stagesCleared, accuracy },
+          [['점수', score + '점'], ['발견', found + ' / ' + totalChanges], ['정확도', accuracy.toFixed(0) + '%']]);
+      }
+
+      sceneBoard.addEventListener('click', event => {
+        const bounds = sceneBoard.getBoundingClientRect();
+        locate({ x: (event.clientX - bounds.left) * size / bounds.width,
+          y: (event.clientY - bounds.top) * size / bounds.height });
+      });
+      sceneBoard.addEventListener('keydown', event => {
+        if (!activeSearch()) return;
+        const steps = { ArrowUp: [0, -6], ArrowDown: [0, 6], ArrowLeft: [-6, 0], ArrowRight: [6, 0] };
+        const step = steps[event.key];
+        if (step) {
+          event.preventDefault();
+          run.cursor.x = Math.max(0, Math.min(size, run.cursor.x + step[0]));
+          run.cursor.y = Math.max(0, Math.min(size, run.cursor.y + step[1]));
+          redrawSearch(true);
+        } else if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          if (!event.repeat) locate(run.cursor);
+        }
+      });
+      get('done').addEventListener('click', endStage);
+    });
+  </script>
+</body>
+</html>

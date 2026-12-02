@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>듀얼 N-백 | 두뇌 놀이터</title>
+  <link rel="stylesheet" href="../assets/css/common.css">
+  <script src="../assets/js/storage.js" defer></script>
+  <style>
+    main { padding-block: 1rem 1.75rem; }
+    h1, h2, p { margin-block: 0 .65rem; }
+    h1 { font-size: clamp(1.75rem, 6vw, 2.5rem); }
+    .panel { padding: clamp(10px, 3vw, 24px); background: var(--sand); border-radius: .85rem; }
+    form { display: grid; gap: .4rem; margin-top: 1rem; }
+    ol { padding-inline-start: 1.4rem; }
+    .check { display: flex; align-items: center; gap: .5rem; min-height: 48px; cursor: pointer; }
+    .check input { width: 1.25rem; height: 1.25rem; accent-color: var(--teal); }
+    .count, .stimulus { text-align: center; font-size: clamp(2rem, 9vw, 3.5rem); font-weight: bold; }
+    .count { padding-block: 2rem; }
+    .actions, .stats { display: flex; gap: .5rem; }
+    .actions > *, .stats > * { flex: 1; min-width: 0; }
+    .actions > * { text-align: center; }
+    .stats { margin: 0 0 .75rem; }
+    dt { font-size: .85rem; }
+    dd { margin: 0; font-size: clamp(1rem, 4.8vw, 1.65rem); font-weight: bold; font-variant-numeric: tabular-nums; }
+    .controls { display: grid; gap: .4rem; margin-block: .75rem; }
+    .badge { display: inline-block; background: var(--teal); color: white; padding: .15rem .5rem; border-radius: .4rem; }
+    .history { list-style: none; padding: 0; }
+    .history li { display: grid; grid-template-columns: 2.25em 1fr auto; align-items: center; gap: .5rem; margin-block: .4rem; }
+    .track { background: var(--cream); border-radius: .3rem; }
+    .bar { display: block; height: .65rem; background: var(--teal); border-radius: inherit; }
+    summary { display: flex; align-items: center; min-height: 48px; cursor: pointer; touch-action: manipulation; }
+    @media (max-width: 600px) { #result .actions { flex-direction: column; } }
+    .board { display: grid; grid-template-columns: repeat(3, 1fr); gap: .35rem; width: min(100%, 15rem); margin: auto; }
+    .tile { display: grid; place-items: center; aspect-ratio: 1; border: 1px solid var(--teal); border-radius: .4rem; background: var(--cream); }
+    .lit { background: var(--teal); color: white; font-size: 1.65rem; }
+    #letter { min-height: 1.5em; margin: .4rem 0; }
+    .controls { grid-template-columns: repeat(2, 1fr); }
+    .controls button[aria-pressed="true"] { background: var(--cream); color: var(--teal); }
+  </style>
+</head>
+<body>
+  <header class="site-header"><div class="shell">
+    <a class="touch-link" href="../index.html">두뇌 놀이터</a>
+    <nav class="site-nav" aria-label="사이트 메뉴">
+      <a class="touch-link" href="../index.html">홈</a>
+      <a class="touch-link" href="../games.html">게임</a>
+      <a class="touch-link" href="../records.html">기록</a>
+    </nav>
+  </div></header>
+  <main class="shell">
+    <h1>듀얼 N-백</h1>
+    <p id="memory" role="status" hidden>이 기록은 창을 닫으면 사라져요.</p>
+    <section id="setup" class="panel" aria-label="게임 설정">
+      <ol>
+        <li>3×3 판에서 켜진 칸과 음성으로 나오는 글자를 기억해요. 음성을 사용할 수 없으면 글자가 화면에 표시돼요.</li>
+        <li>N번 전과 위치가 같으면 위치(A), 글자가 같으면 소리(L)를 눌러요. 둘 다 같으면 두 버튼을 각각 눌러요.</li>
+        <li>처음 N개는 기억만 하고, 이후에는 같을 때만 다음 자극이 나오기 전에 눌러요.</li>
+      </ol>
+      <form id="settings">
+        <label for="level">난이도</label>
+        <select id="level">
+          <option value="1">N = 1</option>
+          <option value="2" selected>N = 2</option>
+          <option value="3">N = 3</option>
+          <option value="4">N = 4</option>
+        </select>
+        <label for="interval">자극 간격</label>
+        <select id="interval">
+          <option value="3000">3.0초</option>
+          <option value="2500">2.5초</option>
+          <option value="2000">2.0초</option>
+        </select>
+        <label class="check"><input type="checkbox" id="practice"> 연습 1회 (기록 저장 안 함)</label>
+        <button class="primary" type="submit">시작</button>
+      </form>
+    </section>
+    <section id="countdown" class="panel count" tabindex="-1" aria-label="카운트다운" hidden>
+      <div id="count" role="status"></div>
+    </section>
+    <section id="play" class="panel" aria-label="게임 진행" hidden>
+      <dl class="stats">
+        <div><dt>경과 시간</dt><dd id="clock"></dd></div>
+        <div><dt>진행</dt><dd id="progress"></dd></div>
+        <div><dt>점수</dt><dd id="live-score"></dd></div>
+      </dl>
+      <p id="paused" tabindex="-1" hidden>일시정지 중이에요.</p>
+      <div id="activity" tabindex="-1">
+        <p id="instruction"></p>
+        <div id="board" class="board" aria-label="위치 판"></div>
+        <p id="letter" class="stimulus" role="status"></p>
+        <div class="controls">
+          <button id="position" class="primary" type="button" aria-pressed="false">위치 (A)</button>
+          <button id="sound" class="primary" type="button" aria-pressed="false">소리 (L)</button>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="pause" type="button">일시정지</button>
+        <button id="quit" type="button">그만두기</button>
+      </div>
+    </section>
+    <section id="result" class="panel" aria-label="게임 결과" hidden>
+      <h2 id="result-title" tabindex="-1">듀얼 N-백 결과</h2>
+      <p id="result-meta"></p>
+      <dl id="metrics" class="stats"></dl>
+      <p id="suggestion"></p>
+      <details id="breakdown">
+        <summary>상세 보기</summary>
+        <p id="position-detail"></p>
+        <p id="sound-detail"></p>
+      </details>
+      <p id="comparison"></p>
+      <p id="record-badge" class="badge" hidden>신기록</p>
+      <h3 id="history-title">같은 N 최근 5회</h3>
+      <p id="no-history" hidden>저장된 기록이 없어요.</p>
+      <ol id="history" class="history" aria-label="오래된 기록부터 표시"></ol>
+      <div class="actions">
+        <button id="replay" class="primary" type="button">같은 설정으로 다시</button>
+        <button id="change" type="button">난이도 바꾸기</button>
+        <a class="button" href="../games.html">게임 목록</a>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer"><div class="shell">
+    <p>의학적 효과를 보장하지 않는 놀이·기록 도구입니다.</p>
+    <p>기기를 바꾸면 기록이 이어지지 않아요. <a class="touch-link" href="../records.html">기록 내보내기·가져오기</a></p>
+  </div></footer>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      'use strict';
+
+      const game = 'nback';
+      const get = id => document.getElementById(id);
+      const screens = ['setup', 'countdown', 'play', 'result'];
+      let screen = 'setup';
+      let run;
+      let ticker;
+      let started = null;
+      let accrued = 0;
+
+      get('memory').hidden = !BP.isMemory;
+      window.addEventListener('bp:memory', () => { get('memory').hidden = false; });
+
+      function show(next, focus) {
+        screen = next;
+        screens.forEach(id => { get(id).hidden = id !== next; });
+        get(focus).focus();
+      }
+
+      function elapsed() {
+        return accrued + (started === null ? 0 : performance.now() - started);
+      }
+
+      function stop() {
+        accrued = elapsed();
+        started = null;
+        clearInterval(ticker);
+      }
+
+      function startClock() {
+        started = performance.now();
+        ticker = setInterval(update, 40);
+      }
+
+      function begin(options, practice) {
+        run = { options, practice };
+        accrued = 0;
+        let count = 3;
+        get('count').textContent = count;
+        show('countdown', 'countdown');
+        ticker = setInterval(() => {
+          count -= 1;
+          if (count > 0) {
+            get('count').textContent = count;
+            return;
+          }
+          clearInterval(ticker);
+          get('activity').hidden = false;
+          get('paused').hidden = true;
+          get('pause').textContent = '일시정지';
+          startClock();
+          initialize();
+          show('play', 'activity');
+          update();
+        }, 1000);
+      }
+
+      function finish(score, metrics, values) {
+        stop();
+        onStop();
+        const { level, ...options } = run.options;
+        const playedAt = new Date().toISOString();
+        const previous = BP.list({ game }).filter(entry => eligible(entry, level, options));
+        const best = previous.reduce((top, entry) => !top || better(entry, top) ? entry : top, null);
+        const result = { game, level, options, score, metrics, playedAt };
+        if (!run.practice) BP.save(result);
+
+        const label = [...get('level').options].find(option => Number(option.value) === level).textContent;
+        get('result-meta').textContent = label + ' · ' +
+          new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium' }).format(new Date(playedAt));
+        get('metrics').replaceChildren(...values.map(([label, value]) => {
+          const group = document.createElement('div');
+          const term = document.createElement('dt');
+          const detail = document.createElement('dd');
+          term.textContent = label;
+          detail.textContent = value;
+          group.append(term, detail);
+          return group;
+        }));
+        get('comparison').textContent = (run.practice ? '연습 기록은 저장하지 않아요. ' : '') +
+          (best ? compare(result, best) : '비교할 이전 최고 기록이 없어요.');
+        get('record-badge').hidden = run.practice || Boolean(best && !better(result, best));
+        const history = (run.practice ? previous : [result, ...previous])
+          .filter(entry => entry.level === level).slice(0, 5).reverse();
+        get('no-history').hidden = history.length > 0;
+        const low = Math.min(0, ...history.map(entry => entry.score));
+        const high = Math.max(low + 1, ...history.map(entry => entry.score));
+        get('history').replaceChildren(...history.map((entry, index) => {
+          const item = document.createElement('li');
+          const label = document.createElement('span');
+          const track = document.createElement('span');
+          const bar = document.createElement('span');
+          const value = document.createElement('span');
+          label.textContent = (index + 1) + '회';
+          track.className = 'track';
+          track.setAttribute('aria-hidden', 'true');
+          bar.className = 'bar';
+          bar.style.width = ((entry.score - low) / (high - low) * 100) + '%';
+          value.textContent = formatScore(entry.score);
+          track.append(bar);
+          item.append(label, track, value);
+          return item;
+        }));
+        show('result', 'result-title');
+      }
+
+      const active = () => screen === 'play' && started !== null;
+      const signed = (value, digits = 0) => (value < 0 ? '−' : '+') + Math.abs(value).toFixed(digits);
+      const random = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
+
+      get('settings').addEventListener('submit', event => {
+        event.preventDefault();
+        const practice = get('practice').checked;
+        get('practice').checked = false;
+        begin({ level: Number(get('level').value), ...readOptions() }, practice);
+      });
+      get('pause').addEventListener('click', () => {
+        const resume = started === null;
+        if (resume) {
+          startClock();
+          onResume();
+        } else {
+          stop();
+          onStop();
+        }
+        get('activity').hidden = !resume;
+        get('paused').hidden = resume;
+        get('pause').textContent = resume ? '일시정지' : '계속하기';
+        get(resume ? 'activity' : 'paused').focus();
+      });
+      get('quit').addEventListener('click', () => {
+        stop();
+        onStop();
+        show('setup', 'level');
+      });
+      get('replay').addEventListener('click', () => begin(run.options, run.practice));
+      get('change').addEventListener('click', () => show('setup', 'level'));
+
+      const channels = ['position', 'sound'];
+      const letters = ['가', '나', '다', '라', '마', '바', '사', '아', '자'];
+      const synth = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window
+        ? window.speechSynthesis : null;
+      const tiles = Array.from({ length: 9 }, (_, index) => {
+        const tile = document.createElement('span');
+        tile.className = 'tile';
+        tile.setAttribute('aria-label', (index + 1) + '번 칸');
+        get('board').append(tile);
+        return tile;
+      });
+      const readOptions = () => ({ intervalMs: Number(get('interval').value) });
+      const eligible = () => true;
+      const better = (a, b) => a.level > b.level || (a.level === b.level && a.score > b.score);
+      const compare = (a, b) => '내 최고 대비 N ' + signed(a.level - b.level) + ' · 정확도 ' +
+        signed(a.score - b.score, 1) + '%p (최고 N ' + b.level + ' · ' + formatScore(b.score) + ')';
+      const formatScore = score => score.toFixed(1) + '%';
+
+      function sequence(level) {
+        const candidates = Array.from({ length: 20 }, (_, index) => level + index);
+        for (let index = candidates.length - 1; index > 0; index -= 1) {
+          const other = random(0, index);
+          [candidates[index], candidates[other]] = [candidates[other], candidates[index]];
+        }
+        const matches = new Set(candidates.slice(0, 5));
+        const values = [];
+        for (let index = 0; index < level + 20; index += 1) {
+          const previous = values[index - level];
+          let value = random(0, 8);
+          if (matches.has(index)) value = previous;
+          else if (previous !== undefined) {
+            value = random(0, 7);
+            if (value >= previous) value += 1;
+          }
+          values.push(value);
+        }
+        return values;
+      }
+
+      function initialize() {
+        const { level } = run.options;
+        run.sequences = Object.fromEntries(channels.map(channel => [channel, sequence(level)]));
+        run.counts = Object.fromEntries(channels.map(channel => [channel, { hit: 0, miss: 0, fa: 0, cr: 0 }]));
+        run.index = 0;
+        run.textSound = !synth;
+        run.deadline = run.options.intervalMs;
+        trial();
+      }
+
+      function speak() {
+        const letter = letters[run.sequences.sound[run.index]];
+        get('letter').textContent = run.textSound ? letter : '';
+        if (run.textSound) return;
+        const utterance = new SpeechSynthesisUtterance(letter);
+        utterance.lang = 'ko-KR';
+        run.utterance = utterance;
+        function fallback() {
+          if (run.utterance !== utterance) return;
+          run.textSound = true;
+          get('letter').textContent = letter;
+        }
+        utterance.onerror = fallback;
+        try {
+          synth.speak(utterance);
+        } catch {
+          fallback();
+        }
+      }
+
+      function trial() {
+        const waiting = run.index < run.options.level;
+        const position = run.sequences.position[run.index];
+        run.pressed = new Set();
+        tiles.forEach((tile, index) => {
+          tile.classList.toggle('lit', index === position);
+          tile.textContent = index === position ? '●' : '';
+        });
+        get('board').setAttribute('aria-label', '켜진 위치 ' + (position + 1) + '번 칸');
+        get('instruction').textContent = waiting ? '위치와 글자를 기억해요.' : 'N번 전과 같은 자극을 표시해요.';
+        get('progress').textContent = (run.index + 1) + ' / ' + (20 + run.options.level);
+        for (const channel of channels) {
+          get(channel).disabled = waiting;
+          get(channel).setAttribute('aria-pressed', 'false');
+        }
+        speak();
+      }
+
+      function tally() {
+        const { level } = run.options;
+        if (run.index < level) return;
+        for (const channel of channels) {
+          const sequence = run.sequences[channel];
+          const matches = sequence[run.index] === sequence[run.index - level];
+          const pressed = run.pressed.has(channel);
+          run.counts[channel][matches ? (pressed ? 'hit' : 'miss') : (pressed ? 'fa' : 'cr')] += 1;
+        }
+      }
+
+      function accuracy({ hit, miss, fa }) {
+        return 100 * hit / (hit + miss + fa || 1);
+      }
+
+      function update() {
+        const ms = elapsed();
+        get('clock').textContent = (ms / 1000).toFixed(1) + '초';
+        if (ms >= run.deadline) {
+          tally();
+          run.index += 1;
+          onStop();
+          if (run.index === 20 + run.options.level) {
+            complete();
+            return;
+          }
+          run.deadline = ms + run.options.intervalMs;
+          trial();
+        }
+        get('live-score').textContent = formatScore((accuracy(run.counts.position) + accuracy(run.counts.sound)) / 2);
+      }
+
+      function complete() {
+        const positionAccuracy = accuracy(run.counts.position);
+        const soundAccuracy = accuracy(run.counts.sound);
+        const score = (positionAccuracy + soundAccuracy) / 2;
+        const { level } = run.options;
+        get('suggestion').textContent = score >= 80 && level < 4 ? 'N+1에 도전해 볼까요?' :
+          score < 60 && level > 1 ? 'N−1로 쉬어갈까요?' : '같은 단계로 이어갈 수 있어요.';
+        get('breakdown').open = false;
+        for (const channel of channels) {
+          const { hit, miss, fa, cr } = run.counts[channel];
+          const hitRate = (hit + .5) / (hit + miss + 1);
+          const faRate = (fa + .5) / (fa + cr + 1);
+          const dPrime = normalQuantile(hitRate) - normalQuantile(faRate);
+          const name = channel === 'position' ? '위치' : '소리';
+          get(channel + '-detail').textContent = name + ' · 적중 ' + hit + ' · 누락 ' + miss +
+            ' · 오경보 ' + fa + ' · 정거부 ' + cr + ' · d′ ' + dPrime.toFixed(2);
+        }
+        finish(score, { positionAccuracy, soundAccuracy, ...run.counts },
+          [['종합 정확도', formatScore(score)], ['위치 정확도', formatScore(positionAccuracy)], ['소리 정확도', formatScore(soundAccuracy)]]);
+      }
+
+      // Invert the standard normal CDF by integrating its density and bisecting.
+      function normalQuantile(probability) {
+        let low = 0;
+        let high = 5;
+        const target = Math.max(probability, 1 - probability);
+        for (let iteration = 0; iteration < 22; iteration += 1) {
+          const mid = (low + high) / 2;
+          const step = mid / 100;
+          let area = .5;
+          for (let index = 0; index < 100; index += 1) {
+            area += step * Math.exp(-(((index + .5) * step) ** 2) / 2) / Math.sqrt(2 * Math.PI);
+          }
+          if (area < target) low = mid;
+          else high = mid;
+        }
+        return (probability < .5 ? -1 : 1) * (low + high) / 2;
+      }
+
+      function onStop() {
+        if (!run.utterance) return;
+        run.utterance = null;
+        synth.cancel();
+      }
+
+      function onResume() {
+        if (elapsed() < run.deadline) speak();
+      }
+
+      function choose(channel) {
+        if (!active() || elapsed() >= run.deadline || get(channel).disabled || run.pressed.has(channel)) return;
+        run.pressed.add(channel);
+        get(channel).setAttribute('aria-pressed', 'true');
+      }
+
+      channels.forEach(channel => get(channel).addEventListener('click', () => choose(channel)));
+      document.addEventListener('keydown', event => {
+        if (event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
+        const channel = { a: 'position', l: 'sound' }[event.key.toLowerCase()];
+        if (channel && active()) {
+          event.preventDefault();
+          choose(channel);
+        }
+      });
+    });
+  </script>
+</body>
+</html>

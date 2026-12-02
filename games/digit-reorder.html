@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>숫자 재배열 | 두뇌 놀이터</title>
+  <link rel="stylesheet" href="../assets/css/common.css">
+  <script src="../assets/js/storage.js" defer></script>
+  <style>
+    main { padding-block: 1rem 1.75rem; }
+    h1, h2, p { margin-block: 0 .65rem; }
+    .panel { padding: clamp(10px, 3vw, 24px); background: var(--sand); border-radius: .85rem; }
+    .stack { display: grid; gap: .5rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
+    .check { min-height: 48px; display: flex; align-items: center; gap: .5rem; }
+    .check input { width: 1.25rem; height: 1.25rem; accent-color: var(--teal); }
+    select, input[type="text"], button, .button { min-height: 48px; }
+    select, input[type="text"] { width: 100%; min-width: 0; }
+    .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin: 0 0 .75rem; }
+    dd { margin: 0; font-weight: bold; font-size: 1.25rem; overflow-wrap: anywhere; }
+    dt { font-size: .9rem; }
+    progress, meter { accent-color: var(--teal); width: 100%; }
+    #countdown { text-align: center; padding-block: 2rem; font-size: 2rem; }
+    #activity { margin-block: .75rem; overflow-wrap: anywhere; }
+    #activity > * + * { margin-top: .5rem; }
+    #review { overflow-wrap: anywhere; }
+    .correct { color: #0f665e; }
+    .incorrect { color: #99400c; }
+    .review-table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+    .review-table th, .review-table td { text-align: left; padding: .25rem; border-bottom: 1px solid var(--cream); overflow-wrap: anywhere; }
+    .review-table th:last-child { width: 2rem; }
+    .history { padding-left: 1.25rem; }
+    .history li { display: list-item; margin-bottom: .35rem; }
+    @media (max-width: 390px) { #play { padding-inline: 6px; } }
+    .grid { display: grid; grid-template-columns: repeat(var(--columns), minmax(48px, 1fr)); gap: .15rem; width: min(100%, 28rem); }
+    .grid button { padding: 0; min-width: 48px; font-weight: bold; }
+    .grid button[disabled] { opacity: 1; cursor: default; }
+    .grid button[aria-pressed="true"] { background: var(--teal); color: white; }
+  </style>
+</head>
+<body>
+  <header class="site-header"><div class="shell">
+    <a class="touch-link" href="../index.html">두뇌 놀이터</a>
+    <nav class="site-nav" aria-label="사이트 메뉴">
+      <a class="touch-link" href="../index.html">홈</a>
+      <a class="touch-link" href="../games.html">게임</a>
+      <a class="touch-link" href="../records.html">기록</a>
+    </nav>
+  </div></header>
+  <main class="shell">
+    <h1>숫자 재배열</h1>
+    <p id="memory" role="status" hidden>이 기록은 창을 닫으면 사라져요.</p>
+    <section id="setup" class="panel" aria-label="게임 설정">
+      <p id="description"></p>
+      <p id="tip"></p>
+      <form id="settings" class="stack">
+        <label for="level">난이도</label>
+        <select id="level"></select>
+        <label class="check"><input id="practice" type="checkbox"> 연습 1회 (기록 저장 안 함)</label>
+        <button class="primary" type="submit">시작</button>
+      </form>
+    </section>
+    <section id="countdown" class="panel" tabindex="-1" aria-label="카운트다운" hidden>
+      <span id="count" role="status"></span>
+    </section>
+    <section id="play" class="panel" aria-label="게임 진행" hidden>
+      <dl class="stats">
+        <div><dt>남은 시간</dt><dd id="clock">—</dd></div>
+        <div><dt>진행</dt><dd id="progress">—</dd></div>
+        <div><dt>점수</dt><dd id="live-score">0</dd></div>
+      </dl>
+      <progress id="time-bar" aria-label="남은 시간 비율" max="1" hidden></progress>
+      <p id="paused" role="status" hidden>일시정지 중이에요.</p>
+      <div id="activity" tabindex="-1"></div>
+      <div class="actions">
+        <button id="pause" type="button">일시정지</button>
+        <button id="quit" type="button">그만두기</button>
+      </div>
+    </section>
+    <section id="result" class="panel" aria-label="게임 결과" hidden>
+      <h2 id="result-title" tabindex="-1">결과</h2>
+      <p id="result-meta"></p>
+      <dl id="result-stats" class="stats"></dl>
+      <p id="comparison"></p>
+      <div id="review"></div>
+      <section id="trend" hidden><h3>같은 난이도 최근 5회</h3><ol id="history" class="history"></ol></section>
+      <div class="actions">
+        <button id="retry" class="primary" type="button">같은 설정으로 다시</button>
+        <button id="change" type="button">난이도 바꾸기</button>
+        <a class="button" href="../games.html">게임 목록</a>
+        <a class="button" href="../index.html">홈</a>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer"><div class="shell">의학적 효과를 보장하지 않는 놀이·기록 도구입니다.</div></footer>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      'use strict';
+
+      const game = 'digitreorder';
+      const unit = '점';
+      const get = id => document.getElementById(id);
+      const activity = get('activity');
+      const levelSelect = get('level');
+      const clock = get('clock');
+      const timeBar = get('time-bar');
+      let level, config, practice, score;
+      let interval, deadline, timerDuration, onExpire, remaining;
+      let paused = false;
+      let phase = 'setup';
+
+      get('description').textContent = BP.games[game].desc;
+      get('tip').textContent = '팁: ' + BP.games[game].tip;
+      for (const [value, label] of Object.entries(BP.levelLabels[game])) {
+        levelSelect.add(new Option(label, value));
+      }
+      const showMemory = () => { get('memory').hidden = !BP.isMemory; };
+      window.addEventListener('bp:memory', showMemory);
+      showMemory();
+
+      function show(name) {
+        phase = name;
+        for (const id of ['setup', 'countdown', 'play', 'result']) get(id).hidden = id !== name;
+      }
+
+      function element(tag, content, className) {
+        const node = document.createElement(tag);
+        if (content !== undefined) node.textContent = content;
+        if (className) node.className = className;
+        return node;
+      }
+
+      function button(label, action, className) {
+        const node = element('button', label, className);
+        node.type = 'button';
+        node.addEventListener('click', action);
+        return node;
+      }
+
+      function shuffle(values) {
+        const copy = Array.from(values);
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function stopTimer() {
+        clearInterval(interval);
+        onExpire = null;
+        clock.textContent = '—';
+        timeBar.hidden = true;
+      }
+
+      function tick() {
+        const left = Math.max(0, deadline - performance.now());
+        if (phase === 'countdown') {
+          get('count').textContent = Math.ceil(left / 1000);
+        } else {
+          clock.textContent = (left / 1000).toFixed(1) + '초';
+          timeBar.value = left / timerDuration;
+        }
+        if (left === 0) {
+          const next = onExpire;
+          stopTimer();
+          next();
+        }
+      }
+
+      function timer(seconds, next) {
+        stopTimer();
+        if (!seconds) return;
+        timerDuration = seconds * 1000;
+        deadline = performance.now() + timerDuration;
+        onExpire = next;
+        timeBar.hidden = phase !== 'play';
+        interval = setInterval(tick, 40);
+        tick();
+      }
+
+      get('pause').addEventListener('click', () => {
+        paused = !paused;
+        get('pause').textContent = paused ? '계속하기' : '일시정지';
+        get('paused').hidden = !paused;
+        activity.hidden = paused;
+        if (paused && onExpire) {
+          remaining = Math.max(0, deadline - performance.now());
+          clearInterval(interval);
+        } else if (onExpire) {
+          deadline = performance.now() + remaining;
+          interval = setInterval(tick, 40);
+          tick();
+        }
+      });
+
+      function setup() {
+        stopTimer();
+        activity.replaceChildren();
+        show('setup');
+        levelSelect.focus();
+      }
+
+      function start() {
+        level = Number(levelSelect.value);
+        config = BP.levelDetails[game][level - 1];
+        practice = get('practice').checked;
+        score = 0;
+        paused = false;
+        activity.hidden = false;
+        get('paused').hidden = true;
+        get('pause').textContent = '일시정지';
+        get('live-score').textContent = score + unit;
+        show('countdown');
+        get('countdown').focus();
+        timer(3, () => {
+          show('play');
+          activity.focus();
+          begin();
+        });
+      }
+
+      function addScore(points) {
+        score += points;
+        get('live-score').textContent = score + unit;
+      }
+
+      function finish(metrics, stats, review) {
+        if (phase !== 'play') return;
+        stopTimer();
+        const best = BP.best(game, level);
+        if (!practice) BP.save({ game, level, options: {}, metrics, score });
+        get('result-meta').textContent = BP.levelLabels[game][level] + ' · ' +
+          new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium' }).format(new Date());
+        get('result-stats').replaceChildren(...[['점수', score + unit], ...stats].map(([label, value]) => {
+          const stat = element('div');
+          stat.append(element('dt', label), element('dd', value));
+          return stat;
+        }));
+        const delta = best ? score - best.score : 0;
+        get('comparison').textContent = practice ? '연습 기록은 저장하지 않아요.' :
+          (!best ? '첫 기록이에요.' : (delta > 0 ? '신기록! ' : '') +
+            '이전 최고 ' + best.score + unit + ' · 차이 ' + (delta > 0 ? '+' : '') + delta + unit);
+        get('review').replaceChildren(review);
+        const history = BP.recent(game, level);
+        const max = Math.max(1, ...history.map(entry => entry.score));
+        get('trend').hidden = !history.length;
+        get('history').replaceChildren(...history.map(entry => {
+          const item = element('li', entry.score + unit);
+          const bar = element('meter');
+          bar.max = max;
+          bar.value = entry.score;
+          bar.setAttribute('aria-label', entry.score + unit);
+          item.append(bar);
+          return item;
+        }));
+        show('result');
+        get('result-title').focus();
+      }
+
+      get('settings').addEventListener('submit', event => {
+        event.preventDefault();
+        start();
+      });
+      get('retry').addEventListener('click', start);
+      get('change').addEventListener('click', setup);
+      get('quit').addEventListener('click', setup);
+
+      const roundCount = 8;
+      let rounds, values, picked, cells, descending;
+
+      function begin() {
+        rounds = [];
+        nextRound();
+      }
+
+      function nextRound() {
+        const { size, count, study } = config;
+        const indexes = Array.from({ length: size * size }, (_, index) => index);
+        const positions = shuffle(indexes).slice(0, count);
+        const numbers = shuffle(count === 10 ? '0123456789' : '123456789').slice(0, count);
+        values = new Map(positions.map((position, index) => [position, numbers[index]]));
+        picked = [];
+        descending = Math.random() < .5;
+        get('progress').textContent = (rounds.length + 1) + ' / ' + roundCount;
+
+        const grid = element('div', undefined, 'grid');
+        grid.setAttribute('aria-label', size + '×' + size + ' 격자');
+        grid.style.setProperty('--columns', size);
+        const instruction = element('p', '숫자의 위치를 기억해요.');
+        cells = indexes.map(index => {
+          const cell = button(values.get(index) || '', () => select(index));
+          cell.disabled = true;
+          cell.setAttribute('aria-label', cellLabel(index) +
+            (values.has(index) ? ' 숫자 ' + values.get(index) : ' 빈칸'));
+          return cell;
+        });
+        grid.append(...cells);
+        activity.replaceChildren(instruction, grid);
+
+        timer(study, () => {
+          instruction.textContent = descending ? '큰 수부터' : '작은 수부터';
+          cells.forEach((cell, index) => {
+            cell.textContent = '';
+            cell.disabled = false;
+            cell.setAttribute('aria-label', cellLabel(index));
+            cell.setAttribute('aria-pressed', 'false');
+          });
+          activity.append(button('확인', submitRound, 'primary'));
+        });
+      }
+
+      function cellLabel(index) {
+        return (Math.floor(index / config.size) + 1) + '행 ' + (index % config.size + 1) + '열';
+      }
+
+      function select(index) {
+        if (picked.includes(index)) picked = picked.filter(position => position !== index);
+        else if (picked.length < config.count) picked.push(index);
+        cells.forEach((cell, position) => {
+          const rank = picked.indexOf(position) + 1;
+          cell.textContent = rank || '';
+          cell.setAttribute('aria-pressed', Boolean(rank));
+          cell.setAttribute('aria-label', cellLabel(position) + (rank ? ' 선택 ' + rank : ''));
+        });
+      }
+
+      function submitRound() {
+        const target = [...values.values()].sort((a, b) => descending ? b - a : a - b);
+        const answer = picked.map(index => values.get(index) ?? '빈칸');
+        let hits = 0;
+        while (hits < target.length && target[hits] === answer[hits]) hits++;
+        const perfect = hits === target.length;
+        rounds.push({ target, answer, hits, perfect, descending });
+        addScore(perfect ? 10 : hits);
+        if (rounds.length < roundCount) nextRound();
+        else grade();
+      }
+
+      function grade() {
+        const perfectRounds = rounds.filter(round => round.perfect).length;
+        const correctItems = rounds.reduce((sum, round) => sum + round.hits, 0);
+        const totalItems = config.count * roundCount;
+        const accuracy = correctItems / totalItems * 100;
+        const review = element('ol');
+        for (const { target, answer, perfect, descending } of rounds) {
+          const item = element('li');
+          item.append(element('p', (perfect ? '✓ ' : '✗ ') + (descending ? '큰 수부터' : '작은 수부터')),
+            element('p', '정답 ' + target.join(' → ')),
+            element('p', '내 순서 ' + (answer.join(' → ') || '—')));
+          review.append(item);
+        }
+        finish({ perfectRounds, correctItems, totalItems, accuracy },
+          [['완전 정답', perfectRounds + ' / ' + roundCount], ['정확도', accuracy.toFixed(1) + '%']], review);
+      }
+    });
+  </script>
+</body>
+</html>

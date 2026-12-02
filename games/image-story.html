@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>이미지 연상 | 두뇌 놀이터</title>
+  <link rel="stylesheet" href="../assets/css/common.css">
+  <script src="../assets/js/storage.js" defer></script>
+  <style>
+    main { padding-block: 1rem 1.75rem; }
+    h1, h2, p { margin-block: 0 .65rem; }
+    .panel { padding: clamp(10px, 3vw, 24px); background: var(--sand); border-radius: .85rem; }
+    form { display: grid; gap: .5rem; margin-top: 1rem; }
+    select { width: 100%; min-width: 0; padding-inline: .3rem; }
+    .check { display: flex; align-items: center; gap: .5rem; min-height: 48px; cursor: pointer; }
+    .check input { width: 1.25rem; height: 1.25rem; accent-color: var(--teal); }
+    .count { text-align: center; font-size: 3rem; font-weight: bold; padding-block: 2rem; }
+    .actions, .stats { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .actions { margin-top: .75rem; }
+    .actions > *, .stats > * { flex: 1; text-align: center; }
+    .stats { margin: 0 0 .75rem; }
+    dt { font-size: .85rem; }
+    dd { margin: 0; font-size: clamp(1rem, 5vw, 1.6rem); font-weight: bold; }
+    .badge { background: var(--teal); color: white; padding: .15rem .5rem; border-radius: .4rem; display: inline-block; }
+    #history { padding: 0; list-style: none; }
+    #history li { display: grid; grid-template-columns: 2.5em 1fr auto; align-items: center; gap: .5rem; }
+    .track { background: var(--cream); border-radius: .3rem; }
+    .bar { display: block; height: .65rem; background: var(--teal); border-radius: inherit; }
+    #message { min-height: 1.55em; }
+    @media (max-width: 600px) { #result .actions { flex-direction: column; } }
+    .pictures { display: grid; grid-template-columns: repeat(auto-fit, minmax(48px, 1fr)); gap: .3rem; margin: 0; padding: 0; list-style: none; }
+    .picture { position: relative; display: grid; align-content: center; justify-items: center; min-width: 0; min-height: 48px; padding: .15rem; font-size: .75rem; text-align: center; background: var(--cream); border-radius: .45rem; }
+    .picture svg { width: 30px; height: 30px; }
+    .study { min-height: 64px; }
+    .study .mark { position: absolute; top: 0; left: .2rem; font-size: .7rem; }
+    .picture[aria-pressed="true"] { background: #d5eee8; outline: 2px solid var(--teal); outline-offset: -2px; }
+    .checkmark { position: absolute; top: 0; right: .2rem; }
+    button:disabled { opacity: .55; cursor: default; }
+    #review h3 { margin-bottom: .4rem; }
+  </style>
+</head>
+<body>
+  <header class="site-header"><div class="shell">
+    <a class="touch-link" href="../index.html">두뇌 놀이터</a>
+    <nav class="site-nav" aria-label="사이트 메뉴">
+      <a class="touch-link" href="../index.html">홈</a>
+      <a class="touch-link" href="../games.html">게임</a>
+      <a class="touch-link" href="../records.html">기록</a>
+    </nav>
+  </div></header>
+  <main class="shell">
+    <h1>이미지 연상</h1>
+    <p id="memory" role="status" hidden>이 기록은 창을 닫으면 사라져요.</p>
+    <section id="setup" class="panel" aria-label="게임 설정">
+      <p id="description"></p>
+      <p id="tip"></p>
+      <form id="settings">
+        <label for="level">난이도</label>
+        <select id="level"></select>
+        <label class="check"><input type="checkbox" id="practice"> 연습 1회 (기록 저장 안 함)</label>
+        <button class="primary" type="submit">시작</button>
+      </form>
+    </section>
+    <section id="countdown" class="panel" aria-label="카운트다운" hidden>
+      <div id="count" class="count" role="status" tabindex="-1"></div>
+      <button id="cancel" type="button">그만두기</button>
+    </section>
+    <section id="play" class="panel" aria-label="게임 진행" hidden>
+      <dl class="stats">
+        <div><dt>남은 시간</dt><dd id="clock">—</dd></div>
+        <div><dt>진행</dt><dd id="progress"></dd></div>
+        <div><dt>점수</dt><dd id="score"></dd></div>
+      </dl>
+      <p id="paused" tabindex="-1" hidden>일시정지 중이에요.</p>
+      <div id="activity" tabindex="-1">
+        <p id="message" role="status"></p>
+        <div id="pictures"></div>
+        <div class="actions">
+          <button id="ready" class="primary" type="button" hidden>준비됐어요</button>
+          <button id="confirm" class="primary" type="button" hidden>확인</button>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="pause" type="button">일시정지</button>
+        <button id="quit" type="button">그만두기</button>
+      </div>
+    </section>
+    <section id="result" class="panel" aria-label="게임 결과" hidden>
+      <h2 id="result-title" tabindex="-1">이미지 연상 결과</h2>
+      <p id="result-meta"></p>
+      <dl id="metrics" class="stats"></dl>
+      <div id="review"></div>
+      <p id="comparison"></p>
+      <p id="record-badge" class="badge" hidden>신기록</p>
+      <h3>같은 난이도 최근 5회</h3>
+      <p id="no-history" hidden>저장된 기록이 없어요.</p>
+      <ol id="history" aria-label="오래된 기록부터 표시"></ol>
+      <div class="actions">
+        <button id="replay" class="primary" type="button">같은 설정으로 다시</button>
+        <button id="change" type="button">난이도 바꾸기</button>
+        <a class="button" href="../games.html">게임 목록</a>
+        <a class="button" href="../index.html">홈</a>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer"><div class="shell">
+    <p>의학적 효과를 보장하지 않는 놀이·기록 도구입니다.</p>
+    <p>기기를 바꾸면 기록이 이어지지 않아요. <a class="touch-link" href="../records.html">기록 내보내기·가져오기</a></p>
+  </div></footer>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      'use strict';
+
+      const game = 'imagestory';
+      const get = id => document.getElementById(id);
+      const { desc, tip } = BP.games[game];
+      const levels = BP.levelLabels[game];
+      const node = (tag, text, className) => {
+        const element = document.createElement(tag);
+        element.textContent = text;
+        if (className) element.className = className;
+        return element;
+      };
+      const svg = (tag, attributes) => {
+        const element = document.createElementNS('http://www.w3.org/2000/svg', tag);
+        for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
+        return element;
+      };
+
+      get('description').textContent = desc;
+      get('tip').textContent = '팁: ' + tip;
+      get('level').replaceChildren(...Object.entries(levels).map(([value, label]) => new Option(label, value)));
+      get('memory').hidden = !BP.isMemory;
+      window.addEventListener('bp:memory', () => { get('memory').hidden = false; });
+
+      let screen = 'setup';
+      let run;
+      let timer;
+      let phase;
+      let pausedAt = null;
+
+      function show(next, focus) {
+        screen = next;
+        for (const id of ['setup', 'countdown', 'play', 'result']) get(id).hidden = id !== next;
+        get(focus).focus();
+      }
+
+      function stopTimer() {
+        clearTimeout(timer);
+        phase = null;
+      }
+
+      function tick() {
+        const remaining = phase.end - performance.now();
+        if (screen === 'play') get('clock').textContent = Math.max(0, Math.ceil(remaining / 1000)) + '초';
+        if (remaining > 0) {
+          timer = setTimeout(tick, Math.min(remaining, 100));
+          return;
+        }
+        const advance = phase.advance;
+        stopTimer();
+        advance();
+      }
+
+      function wait(ms, advance) {
+        stopTimer();
+        phase = { end: performance.now() + ms, advance };
+        tick();
+      }
+
+      function readyForInput() {
+        stopTimer();
+        get('clock').textContent = '—';
+      }
+
+      function hud(progress, score) {
+        get('progress').textContent = progress;
+        get('score').textContent = score + '점';
+      }
+
+      function begin(level, practice) {
+        stopTimer();
+        pausedAt = null;
+        run = { level, practice, ...BP.levelDetails[game][level - 1] };
+        get('paused').hidden = true;
+        get('activity').hidden = false;
+        get('pause').textContent = '일시정지';
+        let count = 3;
+        get('count').textContent = count;
+        show('countdown', 'count');
+        function countDown() {
+          count -= 1;
+          if (!count) {
+            show('play', 'activity');
+            initialize();
+            return;
+          }
+          get('count').textContent = count;
+          wait(1000, countDown);
+        }
+        wait(1000, countDown);
+      }
+
+      function finish(score, metrics, values) {
+        if (screen !== 'play') return;
+        stopTimer();
+        const { level, practice } = run;
+        const playedAt = new Date().toISOString();
+        const best = BP.best(game, level);
+        if (!practice) BP.save({ game, level, options: {}, score, metrics: { ...metrics, level }, playedAt });
+        get('result-meta').textContent = levels[level] + ' · ' +
+          new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium' }).format(new Date(playedAt));
+        get('metrics').replaceChildren(...values.map(([label, value]) => {
+          const group = node('div', '');
+          group.append(node('dt', label), node('dd', value));
+          return group;
+        }));
+        const delta = best ? score - best.score : 0;
+        get('comparison').textContent = (practice ? '연습 기록은 저장하지 않아요. ' : '') +
+          (best ? '내 최고 대비 ' + (delta >= 0 ? '+' : '−') + Math.abs(delta) + '점 (최고 ' + best.score + '점)' :
+            '비교할 이전 최고 기록이 없어요.');
+        get('record-badge').hidden = practice || Boolean(best && score <= best.score);
+        const history = BP.recent(game, level).reverse();
+        const maximum = Math.max(1, ...history.map(entry => entry.score));
+        get('no-history').hidden = history.length > 0;
+        get('history').replaceChildren(...history.map((entry, index) => {
+          const row = node('li', '');
+          const track = node('span', '', 'track');
+          track.setAttribute('aria-hidden', 'true');
+          const bar = node('span', '', 'bar');
+          bar.style.width = (100 * entry.score / maximum) + '%';
+          track.append(bar);
+          row.append(node('span', (index + 1) + '회'), track, node('span', entry.score + '점'));
+          return row;
+        }));
+        show('result', 'result-title');
+      }
+
+      get('settings').addEventListener('submit', event => {
+        event.preventDefault();
+        begin(Number(get('level').value), get('practice').checked);
+        get('practice').checked = false;
+      });
+      get('pause').addEventListener('click', () => {
+        const now = performance.now();
+        const resuming = pausedAt !== null;
+        if (resuming) {
+          const pausedMs = now - pausedAt;
+          pausedAt = null;
+          if (phase) phase.end += pausedMs;
+          if (run.studyStarted !== undefined) run.studyStarted += pausedMs;
+        } else {
+          pausedAt = now;
+          clearTimeout(timer);
+        }
+        get('paused').hidden = resuming;
+        get('activity').hidden = !resuming;
+        get('pause').textContent = resuming ? '일시정지' : '계속하기';
+        get(resuming ? 'activity' : 'paused').focus();
+        if (resuming && phase) tick();
+      });
+      function quit() {
+        stopTimer();
+        show('setup', 'level');
+      }
+      get('cancel').addEventListener('click', quit);
+      get('quit').addEventListener('click', quit);
+      get('replay').addEventListener('click', () => begin(run.level, run.practice));
+      get('change').addEventListener('click', () => show('setup', 'level'));
+
+      // Each silhouette is drawn on the same 32 × 32 canvas.
+      const pictures = [
+        ['집', 'M3 15 16 4l13 11M6 13v15h20V13M13 28v-9h6v9'],
+        ['나무', 'M16 3 8 13h4L5 23h22l-7-10h4zM16 23v6'],
+        ['해', 'M16 2v4m0 20v4M2 16h4m20 0h4M6 6l3 3m14 14 3 3M6 26l3-3m14-14 3-3M23 16a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z'],
+        ['달', 'M23 3A13 13 0 1 0 29 22 12 12 0 0 1 23 3Z'],
+        ['구름', 'M8 24a5 5 0 0 1-1-10 8 8 0 0 1 15-3 7 7 0 0 1 2 13Z'],
+        ['열쇠', 'M14 18 27 5m-6 6 4 4m-8 0 3 3M15 22a6 6 0 1 1-12 0 6 6 0 0 1 12 0Z'],
+        ['컵', 'M5 7h19v10a9 9 0 0 1-9 9h-1a9 9 0 0 1-9-9Zm19 3h2a4 4 0 0 1 0 8h-2M4 29h22'],
+        ['종', 'M5 23h22l-4-5v-5a7 7 0 1 0-14 0v5zM13 27q3 5 6 0M16 4V2'],
+        ['우산', 'M3 16a13 13 0 0 1 26 0H3Zm13 0v10a3 3 0 0 0 6 0M16 3V1'],
+        ['돛단배', 'M3 22h26l-5 6H8zM15 3v16H6zm3 5 7 11h-7'],
+        ['시계', 'M28 16a12 12 0 1 1-24 0 12 12 0 0 1 24 0ZM16 8v8l5 4'],
+        ['안경', 'M3 13h10v6a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4zm16 0h10v6a4 4 0 0 1-4 4h-2a4 4 0 0 1-4-4zm-6 3q3-4 6 0'],
+        ['사과', 'M16 10c-12-8-18 8-7 18 2 2 5 0 7 0s5 2 7 0c11-10 5-26-7-18Zm0 0q-2-5 0-8m0 5q4-5 9-4-2 6-9 4'],
+        ['당근', 'M13 8c-5 4-6 13-8 20 7-2 17-6 19-11 2-5-6-12-11-9Zm6 1 1-6m2 8 6-6m-3 9 5-1M10 14l5 4m-8 2 4 3'],
+        ['물고기', 'M5 16q10-15 18-2l6-5v14l-6-5Q15 31 5 16Zm7-2h.1'],
+        ['기타', 'M20 12 26 3l4 3-7 9c2 7-7 3-7 9-1 7-12 7-13-2-1-5 3-8 8-8 4-1 4-7 9-2Zm-6 8h.1'],
+        ['책', 'M16 7q-7-5-13-2v21q7-3 13 2 7-5 13-2V5q-7-3-13 2Zm0 0v21M6 10l7 1m6 0 7-1'],
+        ['가위', 'M13 19 25 4M19 19 7 4M14 24a5 5 0 1 1-10 0 5 5 0 0 1 10 0Zm14 0a5 5 0 1 1-10 0 5 5 0 0 1 10 0Z'],
+        ['연필', 'M5 20 22 3l7 7-17 17-9 2zm0 0 7 7M19 6l7 7'],
+        ['편지', 'M3 7h26v18H3zM3 7l13 11L29 7M3 25l9-10m8 0 9 10'],
+        ['가방', 'M8 11h16l3 6v12H5V17Zm3 0V7a5 5 0 0 1 10 0v4M10 19h12v6H10z'],
+        ['모자', 'M8 20 10 8h12l2 12m-3 0H11m20 2c0 5-30 5-30 0s30-5 30 0Z'],
+        ['양말', 'M14 3h12v17c0 7-9 9-16 9-6 0-9-7-3-10l7-3zm0 5h12M7 19l6 9'],
+        ['장갑', 'M10 17V7q2-4 5 0v8-12q3-3 5 0v12-10q3-3 5 0v13l2-3q4-1 3 3l-5 9H13L4 17q-2-5 2-4zM13 27v3h12v-3'],
+        ['버섯', 'M3 17a13 13 0 1 1 26 0Zm10 0-2 12h10l-2-12M10 11h.1m6-4h.1m6 5h.1'],
+        ['꽃', 'M16 16v14m0-6q-6 0-8-5m8 7q7-1 9-6M16 6q-7-8-9-1-2 5 4 6-6 4-1 7 4 2 6-3 4 6 7 1 3-4-2-6 6-2 2-7-4-3-7 3Z'],
+        ['자전거', 'M13 23a5 5 0 1 1-10 0 5 5 0 0 1 10 0Zm16 0a5 5 0 1 1-10 0 5 5 0 0 1 10 0ZM8 23l5-11 6 11H8m11 0 4-15h5M10 11h5'],
+        ['자동차', 'M3 17l4-8h17l5 8v7H3zm0 0h26M7 24v3m18-3v3M7 20h3m12 0h3'],
+        ['기차', 'M4 24V8h15v5h8v11H4Zm3-12h8v6H7zm-4 7h26M9 27h.1m6 0h.1m9 0h.1M25 13V8'],
+        ['비행기', 'M16 2q3 2 3 7v4l11 7v4l-11-4v6l4 3H9l4-3v-6L2 24v-4l11-7V9q0-5 3-7Z'],
+        ['카메라', 'M3 9h7l2-4h8l2 4h7v18H3zm19 9a6 6 0 1 1-12 0 6 6 0 0 1 12 0ZM25 13h.1'],
+        ['망치', 'M4 5h16l7 5v5H4zm9 10h5v14h-5zM8 5v10'],
+        ['사다리', 'M8 3v26M24 3v26M8 7h16M8 13h16M8 19h16M8 25h16'],
+        ['의자', 'M7 3v15h17v5H7zm0 20v6m17-6v6M7 6h11v12'],
+        ['침대', 'M3 8v19m26 0V13H4m0 9h25M7 13V9h7v4m2 0v9'],
+        ['촛불', 'M11 14h10v15H11zm5 0v-3m0 0q-7-2 0-9 7 7 0 9Z'],
+        ['손전등', 'M6 4h20v5l-6 8v12h-8V17L6 9zm0 5h20m-12 9h4'],
+        ['북', 'M3 12v12c0 6 26 6 26 0V12m0 0c0 6-26 6-26 0s26-6 26 0ZM7 3l16 7m2-7-9 6M5 16l6 10 5-10 5 10 6-10'],
+        ['깃발', 'M6 29V3m0 2q6-5 12 0t10 0v14q-5 4-10 0t-12 0'],
+        ['닻', 'M19 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm-3 3v19m-6-13h12M4 19q0 9 12 9t12-9m-28 2 4-3 4 4m16 0 4-4 3 3'],
+        ['선물', 'M4 14h24v5H4zm2 5h20v10H6zm10-5v15m0-15C4 14 4 2 11 6q3 2 5 8c12 0 12-12 5-8q-3 2-5 8Z'],
+        ['풍선', 'M25 12c0 7-5 12-9 12S7 19 7 12a9 9 0 1 1 18 0ZM16 24q-3 3 0 5l1 2'],
+        ['텐트', 'M2 27 16 4l14 23zm7 0 7-12 7 12M16 4v11'],
+        ['병', 'M12 3h8v8l4 5v12H8V16l4-5zm0 4h8M8 18h16m-16 6h16'],
+        ['주전자', 'M7 12h15l3 13H5l2-13Zm1-1 2-4h9l2 4m0 3h5a4 4 0 0 1 0 8h-2M6 16l-5-5 4 10M14 4h3'],
+        ['수저', 'M15 16v13m0-13c-7 0-7-13 0-13s7 13 0 13ZM26 3v26'],
+        ['포크', 'M10 3v10q0 4 6 4t6-4V3m-6 0v26M10 10h12'],
+        ['테니스채', 'M12 21 4 29l-2-2 8-8m16-1c-5 5-10 6-14 2s-3-9 2-14 10-6 14-2 3 9-2 14ZM14 9l10 10m-12-6 8 8m-2-15 10 10m-17 1L23 5m-9 15L27 7'],
+        ['주사위', 'M6 5h20l2 2v18l-2 2H6l-2-2V7zm4 6h.1m12 0h.1m-6 5h.1m-6 5h.1m12 0h.1'],
+        ['왕관', 'M3 8l7 7 6-10 6 10 7-7-3 17H6zm3 20h20'],
+        ['거북이', 'M3 21h26m-6 0a9 9 0 1 0-18 0m18 0 3-6h3v6M9 21l-2 5m12-5 2 5m-7-14v9'],
+        ['토끼', 'M9 13Q3 0 9 2q4 1 5 10h4q1-9 5-10 6-2 0 11 6 4 5 10-2 6-12 6T4 23q-1-6 5-10Zm2 7h.1m10 0h.1m-7 4 2 2 2-2'],
+        ['고양이', 'M5 16V5l8 6h6l8-6v11q3 12-11 12T5 16Zm5 3h.1m12 0h.1m-8 4 2 2 2-2M2 21l6 1m16 0 6-1'],
+        ['새', 'M3 15l6 2q4-2 7-9 6-9 11 0l4 2-4 2q-2 11-13 11H6l-3-8Zm8 8 2 4m4-4 2 4m3-18h.1m-6 8 6-3'],
+        ['화분', 'M7 16h18l-3 12H10zm9 0V5m0 7Q8 12 8 5q6 0 8 7Zm0-3q0-6 7-6 0 6-7 6Z'],
+        ['울타리', 'M4 27V9l3-4 3 4v18m3 0V9l3-4 3 4v18m3 0V9l3-4 3 4v18M3 14h26M3 21h26'],
+        ['다리', 'M2 12h28v13h-5a9 9 0 0 0-18 0H2zM2 8v4m7-4v4m7-4v4m7-4v4m7-4v4'],
+        ['산', 'M2 26 13 6l6 10 4-7 7 17ZM9 13l4 3 4-3m3 3 3 2 3-2'],
+        ['표지판', 'M14 29V17m4 12V17M3 7h20l6 5-6 5H3Zm11 0V3h4v4'],
+        ['눈사람', 'M21 8a5 5 0 1 1-10 0 5 5 0 0 1 10 0Zm3 13a8 8 0 1 1-16 0 8 8 0 0 1 16 0ZM8 19l-5-5m21 5 5-5m-13 4h.1m0 5h.1']
+      ];
+
+      function shuffle(items) {
+        const copy = [...items];
+        for (let i = copy.length - 1; i > 0; i -= 1) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function tile(index, { button = false, mark = '', description = '', study = false } = {}) {
+        const [name, path] = pictures[index];
+        const card = node(button ? 'button' : 'li', '', 'picture' + (study ? ' study' : ''));
+        card.dataset.picture = index;
+        const image = svg('svg', { viewBox: '0 0 32 32', 'aria-hidden': 'true', fill: 'none',
+          stroke: 'currentColor', 'stroke-width': 1.65, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+        image.append(svg('path', { d: path }));
+        card.append(image, node('span', name));
+        if (mark) card.append(node('span', mark, 'mark'));
+        if (description) card.setAttribute('aria-label', name + ', ' + description);
+        if (button) {
+          card.type = 'button';
+          card.setAttribute('aria-pressed', 'false');
+          const check = node('span', '✓', 'checkmark');
+          check.setAttribute('aria-hidden', 'true');
+          check.hidden = true;
+          card.append(check);
+          card.addEventListener('click', () => pick(index, card, check));
+        }
+        return card;
+      }
+
+      function grid(items, ordered = false, buttons = false) {
+        const list = node(buttons ? 'div' : ordered ? 'ol' : 'ul', '', 'pictures');
+        list.append(...items);
+        return list;
+      }
+
+      function initialize() {
+        const deck = shuffle(pictures.map((_, index) => index));
+        const groups = [['토끼', '고양이'], ['수저', '포크'], ['촛불', '손전등'], ['컵', '주전자']];
+        const similar = (first, second) => groups.some(group =>
+          group.includes(pictures[first][0]) && group.includes(pictures[second][0]));
+        run.targets = [];
+        for (const index of deck) {
+          if (run.targets.every(target => !similar(index, target))) run.targets.push(index);
+          if (run.targets.length === run.count) break;
+        }
+        const distractors = deck.filter(index => !run.targets.includes(index));
+        // Choose distinct-looking distractors first. The full deck is required at level 5.
+        distractors.sort((a, b) => Number(run.targets.some(target => similar(a, target))) -
+          Number(run.targets.some(target => similar(b, target))));
+        run.choicesList = shuffle([...run.targets, ...distractors.slice(0, run.choices - run.count)]);
+        run.selected = new Set();
+        run.stage = 'study';
+        get('confirm').hidden = true;
+        get('ready').hidden = false;
+        get('message').textContent = '번호 순서대로 그림을 이야기로 엮어 기억해요.';
+        hud(run.count + '개 암기', 0);
+        get('pictures').replaceChildren(grid(run.targets.map((index, order) =>
+          tile(index, { mark: String(order + 1), study: true })), true));
+        run.studyStarted = performance.now();
+        wait(run.study * 1000, hidePictures);
+      }
+
+      function hidePictures() {
+        if (run.stage !== 'study') return;
+        run.memorizeMs = Math.round(Math.min(run.study * 1000, performance.now() - run.studyStarted));
+        delete run.studyStarted;
+        run.stage = 'cover';
+        get('ready').hidden = true;
+        get('pictures').replaceChildren();
+        get('message').textContent = '그림을 가렸어요.';
+        get('activity').focus();
+        wait(1000, showChoices);
+      }
+
+      function showChoices() {
+        readyForInput();
+        run.stage = 'pick';
+        get('message').textContent = '처음 본 그림을 ' + run.count + '개 골라요.';
+        get('pictures').replaceChildren(grid(run.choicesList.map(index => tile(index, { button: true })), false, true));
+        get('confirm').disabled = true;
+        get('confirm').hidden = false;
+        hud('0 / ' + run.count, 0);
+      }
+
+      function pick(index, card, check) {
+        if (run.stage !== 'pick' || pausedAt !== null) return;
+        if (run.selected.has(index)) run.selected.delete(index);
+        else if (run.selected.size < run.count) run.selected.add(index);
+        else {
+          get('message').textContent = '다른 그림을 고르려면 먼저 선택을 하나 풀어요.';
+          return;
+        }
+        const selected = run.selected.has(index);
+        card.setAttribute('aria-pressed', selected);
+        check.hidden = !selected;
+        get('message').textContent = '처음 본 그림을 ' + run.count + '개 골라요.';
+        get('confirm').disabled = run.selected.size !== run.count;
+        hud(run.selected.size + ' / ' + run.count, 0);
+      }
+
+      function complete() {
+        if (run.stage !== 'pick' || run.selected.size !== run.count || pausedAt !== null) return;
+        const hits = run.targets.filter(index => run.selected.has(index)).length;
+        const falsePicks = run.count - hits;
+        const total = run.count;
+        const accuracy = 100 * hits / total;
+        const score = Math.max(0, 10 * hits - 5 * falsePicks);
+        const first = run.targets.map(index => run.selected.has(index)
+          ? tile(index, { mark: '✓', description: '적중' })
+          : tile(index, { mark: '–', description: '놓침' }));
+        const mistakes = [...run.selected].filter(index => !run.targets.includes(index))
+          .map(index => tile(index, { mark: '✗', description: '오선택' }));
+        get('review').replaceChildren(node('h3', '처음 본 순서'), grid(first, true), node('h3', '오선택'),
+          mistakes.length ? grid(mistakes) : node('p', '오선택이 없어요.'));
+        finish(score, { hits, falsePicks, total, accuracy, memorizeMs: run.memorizeMs },
+          [['점수', score + '점'], ['적중', hits + ' / ' + total], ['정확도', accuracy.toFixed(0) + '%']]);
+      }
+
+      get('ready').addEventListener('click', hidePictures);
+      get('confirm').addEventListener('click', complete);
+    });
+  </script>
+</body>
+</html>

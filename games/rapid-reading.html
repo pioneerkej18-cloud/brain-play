@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>고속 순차 제시 | 두뇌 놀이터</title>
+  <link rel="stylesheet" href="../assets/css/common.css">
+  <script src="../assets/js/storage.js" defer></script>
+  <style>
+    main { padding-block: 1rem 1.75rem; }
+    h1, h2, p { margin-block: 0 .65rem; }
+    h1 { font-size: clamp(1.65rem, 6vw, 2.5rem); }
+    .panel { padding: 10px; background: var(--sand); border-radius: .85rem; }
+    form, .stack { display: grid; gap: .5rem; }
+    form label { min-height: 48px; display: flex; align-items: center; gap: .4rem; }
+    select { width: 100%; padding-inline: .45rem; }
+    input { accent-color: var(--teal); }
+    .actions, .stats { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .75rem; }
+    .actions > *, .stats > * { flex: 1 1 auto; }
+    .stats strong { display: block; font-size: 1.45rem; }
+    .badge { background: var(--teal); color: white; padding: .2rem .5rem; border-radius: .35rem; }
+    #count { font-size: 2.5rem; font-weight: bold; }
+    #history { list-style: none; padding: 0; }
+    #history li { display: grid; grid-template-columns: 1fr auto; gap: .5rem; align-items: center; }
+    .bar { height: .65rem; border-radius: .3rem; background: var(--teal); }
+    @media (max-width: 600px) { #result .actions { flex-direction: column; } }
+    .fixation-preview { text-align: center; font-weight: bold; }
+    .stimulus { display: grid; place-items: center; min-height: 10rem; padding: .5rem; background: var(--cream); border-radius: .55rem; text-align: center; overflow-wrap: anywhere; font-weight: bold; font-size: clamp(1.5rem, 7vw, 2.5rem); }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell">
+      <a class="touch-link" href="../index.html">두뇌 놀이터</a>
+      <nav class="site-nav" aria-label="사이트 메뉴">
+        <a class="touch-link" href="../index.html">홈</a>
+        <a class="touch-link" href="../games.html">게임</a>
+        <a class="touch-link" href="../records.html">기록</a>
+      </nav>
+    </div>
+  </header>
+  <main class="shell">
+    <h1>고속 순차 제시</h1>
+    <p id="memory" role="status" hidden>이 기록은 창을 닫으면 사라져요.</p>
+    <section id="setup" class="panel" aria-labelledby="setup-title">
+      <h2 id="setup-title" tabindex="-1">게임 설정</h2>
+      <p id="description"></p>
+      <p>시작 전 가운데 점을 바라봐요. 글이 끝나면 보기 3개 중 하나를 골라요. 키보드 1, 2, 3으로도 답할 수 있어요. 한 판에 글 3편을 읽어요.</p>
+      <p id="tip"></p>
+      <p class="fixation-preview" aria-label="가운데 응시점">●</p>
+      <form id="settings">
+        <label for="level">난이도</label>
+        <select id="level"></select>
+        <label><input type="checkbox" id="practice"> 연습 1회 (기록 저장 안 함)</label>
+        <button class="primary" type="submit">시작</button>
+      </form>
+    </section>
+    <section id="countdown" class="panel" aria-labelledby="countdown-title" hidden>
+      <h2 id="countdown-title" tabindex="-1">곧 시작해요</h2>
+      <p id="count" role="status"></p>
+      <button id="cancel" type="button">그만두기</button>
+    </section>
+    <section id="play" class="panel" aria-labelledby="play-title" hidden>
+      <h2 id="play-title" tabindex="-1">게임 진행</h2>
+      <p id="round"></p>
+      <div id="stimulus" class="stimulus" aria-label="읽기 제시 영역"></div>
+      <div id="quiz" hidden>
+        <h3 id="question" tabindex="-1"></h3>
+        <div id="choices" class="stack"></div>
+      </div>
+      <div class="actions"><button id="quit" type="button">그만두기</button></div>
+    </section>
+    <section id="result" class="panel" aria-labelledby="result-title" hidden>
+      <h2 id="result-title" tabindex="-1">고속 순차 제시 결과</h2>
+      <p id="result-meta"></p>
+      <div id="summary" class="stats"></div>
+      <p id="comparison"></p>
+      <p><span id="badge" class="badge" hidden>신기록</span></p>
+      <div id="review"></div>
+      <h3>같은 난이도 최근 5회</h3>
+      <p id="history-empty" hidden>저장된 기록이 없어요.</p>
+      <ol id="history" aria-label="오래된 기록부터 표시"></ol>
+      <div class="actions">
+        <button id="replay" class="primary" type="button">같은 설정으로 다시</button>
+        <button id="change" type="button">난이도 바꾸기</button>
+        <a class="button" href="../games.html">게임 목록</a>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="shell">
+      <p>의학적 효과를 보장하지 않는 놀이·기록 도구입니다.</p>
+      <p>기기를 바꾸면 기록이 이어지지 않아요. <a class="touch-link" href="../records.html">기록 내보내기·가져오기</a></p>
+    </div>
+  </footer>
+  <script>
+  window.addEventListener('DOMContentLoaded', () => {
+    'use strict';
+    const gameId = 'rapidreading';
+
+    const $ = id => document.getElementById(id);
+    const game = BP.games[gameId];
+    const levels = BP.levelDetails[gameId];
+    const labels = BP.levelLabels[gameId];
+    let level, config, practice, timer, countdownEnd;
+    const shuffle = values => {
+      const result = [...values];
+      for (let i = result.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [result[i], result[j]] = [result[j], result[i]];
+      }
+      return result;
+    };
+    function show(id) {
+      for (const panel of ['setup', 'countdown', 'play', 'result']) $(panel).hidden = panel !== id;
+      $(id + '-title').focus();
+    }
+    function start() {
+      level = Number($('level').value);
+      config = levels[level - 1];
+      practice = $('practice').checked;
+      show('countdown');
+      countdownEnd = performance.now() + 3000;
+      function tick() {
+        const left = countdownEnd - performance.now();
+        if (left <= 0) {
+          show('play');
+          begin();
+          return;
+        }
+        $('count').textContent = Math.ceil(left / 1000);
+        timer = setTimeout(tick, left % 1000 || 1000);
+      }
+      tick();
+    }
+    const seconds = value => (value / 1000).toFixed(2) + '초';
+    const format = value => gameId === 'schultesplit' ? seconds(value) : value + '점';
+    function finish(score, metrics, summary, options = {}) {
+      clearTimeout(timer);
+      const prior = BP.best(gameId, level);
+      const direction = gameId === 'schultesplit' ? -1 : 1;
+      if (!practice) BP.save({ game: gameId, level, options, score, metrics });
+      const change = prior && direction * (score - prior.score);
+      $('badge').hidden = practice || (prior && change <= 0);
+      $('result-meta').textContent = labels[level] + ' · ' + new Date().toLocaleDateString('ko-KR') +
+        (practice ? ' · 연습 (저장 안 함)' : '');
+      $('summary').replaceChildren(...summary.map(([label, value]) => {
+        const block = document.createElement('div');
+        const title = document.createElement('strong');
+        title.textContent = value;
+        block.append(title, label);
+        return block;
+      }));
+      $('comparison').textContent = !practice && prior
+        ? '이전 최고 기록 대비 ' + (score === prior.score ? '같아요.' :
+          (score > prior.score ? '+' : '−') + format(Math.abs(score - prior.score)))
+        : '';
+      const history = BP.recent(gameId, level).reverse();
+      const max = Math.max(1, ...history.map(entry => entry.score));
+      $('history').replaceChildren(...history.map(({ score: value }) => {
+        const row = document.createElement('li');
+        const bar = document.createElement('span');
+        bar.className = 'bar';
+        bar.style.width = (value / max * 100) + '%';
+        row.append(bar, format(value));
+        return row;
+      }));
+      $('history-empty').hidden = history.length > 0;
+      $('memory').hidden = !BP.isMemory;
+      show('result');
+    }
+    function reset() {
+      clearTimeout(timer);
+      show('setup');
+    }
+    $('description').textContent = game.desc;
+    $('tip').textContent = '팁: ' + game.tip;
+    for (const [value, label] of Object.entries(labels)) $('level').add(new Option(label, value));
+    $('settings').addEventListener('submit', event => {
+      event.preventDefault();
+      start();
+    });
+    $('replay').onclick = start;
+    $('change').onclick = reset;
+    $('cancel').onclick = $('quit').onclick = reset;
+    $('memory').hidden = !BP.isMemory;
+    window.addEventListener('bp:memory', () => { $('memory').hidden = false; });
+    const articles = [
+      ["옥상 텃밭",
+        "토요일 아침, 지민은 옥상 텃밭에서 상추를 땄다. 바람이 강해서 빈 화분은 벽 쪽으로 옮겼다. 가장 넓은 화분의 흙에는 마른 잎이 쌓여 있었다. 지민은 잎을 주워 양동이에 담고, 남은 상추는 저녁에 가족과 함께 먹으려고 물에 씻어 두었다.",
+        ["토요일 아침에 딴 것은 무엇인가요?","상추","깻잎","고추","옥상 텃밭에서 상추를 땄다."],
+        ["빈 화분을 벽 쪽으로 옮긴 이유는 무엇인가요?","바람이 강해서","햇빛이 약해서","바닥이 젖어서","바람이 강해서 빈 화분은 벽 쪽으로 옮겼다."]],
+      ["시장 장보기",
+        "수연은 장바구니를 들고 시장에 갔다. 입구의 과일집에서는 배 세 개를 샀다. 골목 끝 가게에서 국수를 사려다가 문이 닫힌 것을 보고 돌아섰다. 집에 오는 길에는 빵집에 들러 바게트를 골랐고, 집에 도착하자 가장 먼저 배를 냉장고에 넣었다.",
+        ["과일집에서 무엇을 몇 개 샀나요?","배 세 개","사과 두 개","귤 네 개","과일집에서는 배 세 개를 샀다."],
+        ["집으로 오는 길에 빵집에서 무엇을 골랐나요?","바게트","식빵","단팥빵","빵집에 들러 바게트를 골랐고"]],
+      ["도서관 책갈피",
+        "동네 도서관은 이번 주에 어린이 책갈피를 나눠 주었다. 유나는 여우 그림이 있는 책갈피를 골랐다. 원래 빌리려던 별자리 책이 대출 중이어서 대신 달에 관한 책을 빌렸다. 돌아오는 버스에서 첫 장을 읽다가 안내 방송을 듣고 책을 가방에 넣었다.",
+        ["책갈피에 무엇이 그려져 있었나요?","여우","토끼","다람쥐","여우 그림이 있는 책갈피를 골랐다."],
+        ["유나가 실제로 빌린 책은 어떤 책인가요?","달에 관한 책","별자리 책","버스에 관한 책","대신 달에 관한 책을 빌렸다."]],
+      ["다리 아래 물길",
+        "민호는 할머니와 하천을 따라 산책했다. 나무 다리 아래에는 물살을 거슬러 헤엄치는 물고기가 보였다. 다리 건너편 돌계단은 물에 잠겨 두 사람은 둑길로 돌아갔다. 둑길 끝에서 할머니는 손수건을 펴고 그 위에 주워 온 둥근 돌 세 개를 올렸다.",
+        ["두 사람이 둑길로 돌아간 까닭은 무엇인가요?","돌계단이 물에 잠겨서","나무 다리가 닫혀서","물고기를 더 보려고","돌계단은 물에 잠겨 두 사람은 둑길로 돌아갔다."],
+        ["할머니는 돌을 어디에 올렸나요?","손수건 위","나무 다리 위","둑길 표지판 위","손수건을 펴고 그 위에 주워 온 둥근 돌 세 개를 올렸다."]],
+      ["유리병의 서리",
+        "창가에 둔 작은 유리병이 밤새 차가워졌다. 아침에 준은 빈 병을 따뜻한 부엌으로 가져왔다. 잠시 뒤 병 바깥쪽에 물방울이 맺혔다. 준은 천으로 물방울을 닦고 병을 식탁에 세웠다. 점심 무렵에는 병이 실내 온도와 비슷해져 바깥 면이 말라 있었다.",
+        ["물방울이 처음 맺힌 곳은 어디인가요?","병 바깥쪽","병 바닥 안쪽","병 안에 든 물 위","병 바깥쪽에 물방울이 맺혔다."],
+        ["준은 무엇으로 물방울을 닦았나요?","천","수세미","솔","천으로 물방울을 닦고"]],
+      ["빨간 우체통",
+        "연우는 이모에게 보낼 엽서를 썼다. 앞면에는 지난주에 본 등대가 그려져 있었고 뒷면에는 바다 냄새 이야기를 적었다. 우표를 붙인 뒤 공원 입구의 빨간 우체통에 엽서를 넣었다. 집에 돌아온 연우는 책상 서랍에 남은 엽서 두 장을 가지런히 정리했다.",
+        ["엽서 앞면에 무엇이 그려져 있었나요?","등대","돛단배","갈매기","앞면에는 지난주에 본 등대가 그려져 있었고"],
+        ["우체통은 어디에 있었나요?","공원 입구","책상 옆","아파트 지하","공원 입구의 빨간 우체통"]],
+      ["자전거 수리",
+        "혜진은 자전거를 타다가 뒷바퀴에서 바람이 빠진 것을 알아챘다. 집 앞 수리대 옆에 멈춰서 바퀴를 살펴보니 작은 가시가 박혀 있었다. 가시를 뽑고 튜브를 교체한 다음 공기를 넣었다. 수리를 마친 뒤에는 골목을 짧게 한 바퀴 돌며 바퀴를 확인했다.",
+        ["바퀴에 무엇이 박혀 있었나요?","작은 가시","유리 조각","짧은 못","작은 가시가 박혀 있었다."],
+        ["공기를 넣기 전에 무엇을 교체했나요?","튜브","체인","안장","튜브를 교체한 다음 공기를 넣었다."]],
+      ["학교 방송실",
+        "점심 방송을 맡은 도윤은 방송실에 일찍 갔다. 첫 곡은 피아노 연주곡으로 골라 놓았다. 마이크 높이를 맞추다가 책상 위의 종이 한 장이 바닥으로 떨어졌다. 도윤은 종이를 주워 오늘의 안내가 적힌 부분에 표시하고, 준비한 곡을 틀기 전에 안내를 읽었다.",
+        ["첫 곡으로 무엇을 골랐나요?","피아노 연주곡","기타 연주곡","합창곡","첫 곡은 피아노 연주곡으로 골라 놓았다."],
+        ["도윤은 준비한 곡을 틀기 전에 무엇을 했나요?","안내를 읽었다","마이크를 껐다","두 번째 곡을 골랐다","준비한 곡을 틀기 전에 안내를 읽었다."]],
+      ["수프 끓이는 날",
+        "서현은 저녁에 감자 수프를 끓였다. 감자를 잘게 자르고 양파는 얇게 썰어 먼저 냄비에 볶았다. 물을 붓고 감자가 부드러워질 때까지 기다렸다. 마지막에 소금을 조금 넣고, 식탁에 놓기 직전에는 그릇 두 개에 담아 각각 다진 파를 얹었다.",
+        ["감자 외에 냄비에 볶은 채소는 무엇인가요?","양파","당근","마늘","양파는 얇게 썰어 먼저 냄비에 볶았다."],
+        ["그릇은 몇 개 준비했나요?","두 개","세 개","네 개","그릇 두 개에 담아"]],
+      ["문 앞의 화분",
+        "관리인이 현관 앞에 작은 화분을 두었다. 화분에는 아직 꽃이 피지 않은 제라늄이 심겨 있었다. 오전에는 현관 계단에 그늘이 져서 화분을 창문 옆으로 옮겼다. 오후에는 화분 받침에 흘러나온 물을 비우고, 옆에 놓인 빈 물뿌리개를 창고에 가져갔다.",
+        ["화분에 심긴 식물은 무엇인가요?","제라늄","국화","튤립","꽃이 피지 않은 제라늄이 심겨 있었다."],
+        ["화분을 오전에 어디로 옮겼나요?","창문 옆","창고 안","계단 아래","화분을 창문 옆으로 옮겼다."]],
+      ["기차역의 시계",
+        "소라는 오전 기차를 타려고 역에 도착했다. 대합실 벽시계는 아홉 시 십 분을 가리켰다. 출발까지 시간이 남아 표 뒷면에 친구에게 건넬 짧은 메모를 썼다. 안내 방송에서 승강장이 바뀌었다는 말을 듣고 소라는 가방을 챙겨 세 번째 승강장으로 갔다.",
+        ["대합실 벽시계가 가리킨 시각은 언제인가요?","아홉 시 십 분","여덟 시 십 분","아홉 시 반","아홉 시 십 분을 가리켰다."],
+        ["소라가 메모를 쓴 곳은 어디인가요?","표 뒷면","가방 안쪽","신문 귀퉁이","표 뒷면에 친구에게 건넬 짧은 메모를 썼다."]],
+      ["작업실 연필통",
+        "목공 작업실에 처음 온 지우는 책상 위 나무 조각을 골랐다. 가장 긴 조각은 연필통 옆면으로 쓰고 짧은 조각은 바닥에 붙였다. 접착제가 마르는 동안 사포로 뚜껑 모서리를 다듬었다. 완성한 연필통은 휴지로 가루를 닦은 다음 창가 선반에 놓았다.",
+        ["가장 긴 조각은 어디에 사용했나요?","연필통 옆면","연필통 바닥","뚜껑 손잡이","가장 긴 조각은 연필통 옆면으로 쓰고"],
+        ["완성한 연필통을 어디에 놓았나요?","창가 선반","작업실 바닥","책상 서랍","창가 선반에 놓았다."]],
+    ];
+
+    let lastArticle, passages, round, question, choices, answers, reading;
+
+    function begin() {
+      const first = shuffle(articles.filter(article => article !== lastArticle))[0];
+      passages = [first, ...shuffle(articles.filter(article => article !== first)).slice(0, 2)];
+      round = 0;
+      answers = [];
+      showPassage();
+    }
+
+    function showPassage() {
+      const article = passages[round];
+      lastArticle = article;
+      const words = article[1].match(/\S+\s*/g);
+      const chunks = [];
+      for (let i = 0; i < words.length; i += config.words) {
+        chunks.push(words.slice(i, i + config.words).join(''));
+      }
+      $('round').textContent = '글 ' + (round + 1) + ' / 3 · ' + config.cpm + '자/분';
+      $('quiz').hidden = true;
+      $('stimulus').hidden = false;
+      $('stimulus').textContent = '●';
+      reading = false;
+      timer = setTimeout(() => {
+        reading = true;
+        let index = 0;
+        let due = performance.now();
+        function next() {
+          const chunk = chunks[index++];
+          if (chunk === undefined) {
+            reading = false;
+            $('stimulus').hidden = true;
+            question = 0;
+            showQuestion();
+            return;
+          }
+          $('stimulus').textContent = chunk;
+          due += chunk.length * 60000 / config.cpm;
+          timer = setTimeout(next, Math.max(0, due - performance.now()));
+        }
+        next();
+      }, 650);
+    }
+
+    function showQuestion() {
+      const [prompt, correct, first, second] = passages[round][question + 2];
+      choices = shuffle([correct, first, second]);
+      $('quiz').hidden = false;
+      $('question').textContent = (question + 1) + ' / 2 · ' + prompt;
+      $('choices').replaceChildren(...choices.map((choice, index) => {
+        const button = document.createElement('button');
+        button.textContent = (index + 1) + '. ' + choice;
+        button.onclick = () => answer(index);
+        return button;
+      }));
+      $('question').focus();
+    }
+
+    function answer(index) {
+      if ($('play').hidden || $('quiz').hidden || reading) return;
+      const [prompt, correct, , , evidence] = passages[round][question + 2];
+      answers.push({ prompt, correct, picked: choices[index], evidence });
+      if (++question < 2) showQuestion();
+      else if (++round < passages.length) showPassage();
+      else {
+        const correct = answers.filter(row => row.picked === row.correct).length;
+        const total = answers.length;
+        const accuracy = correct / total * 100;
+        const score = correct * level;
+        $('review').replaceChildren(...passages.map(([title], index) => {
+          const group = document.createElement('section');
+          const heading = document.createElement('h3');
+          heading.textContent = title;
+          group.append(heading);
+          for (const row of answers.slice(index * 2, index * 2 + 2)) {
+            const line = document.createElement('p');
+            line.textContent = (row.picked === row.correct ? '✓ ' : '✗ ') + row.prompt +
+              ' 내 답 ' + row.picked + ' · 정답 ' + row.correct + ' · 근거 “' + row.evidence + '”';
+            group.append(line);
+          }
+          return group;
+        }));
+        finish(score, { cpm: config.cpm, correct, total, accuracy, level }, [
+          ['점수', score + '점'], ['정답', correct + ' / ' + total], ['읽기 속도 기록', config.cpm + '자/분']
+        ]);
+      }
+    }
+
+    document.addEventListener('keydown', event => {
+      if (!event.repeat && /^[123]$/.test(event.key) && !event.altKey && !event.ctrlKey && !event.metaKey) {
+        answer(Number(event.key) - 1);
+      }
+    });
+  });
+  </script>
+</body>
+</html>
