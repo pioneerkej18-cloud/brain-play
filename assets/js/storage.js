@@ -1,4 +1,4 @@
-﻿(() => {
+(() => {
   'use strict';
 
   const key = 'bp.v1';
@@ -28,6 +28,29 @@
     readingdiag: { id: 'readingdiag', section: 'tools', file: 'reading-diagnosis', name: '읽기 속도 점검', desc: '짧은 글을 읽고 문제를 풀어 내 읽기 속도와 이해도를 기록해요.', levels: 1 },
     speedreading: { id: 'speedreading', section: 'tools', file: 'speed-reading', name: '속도 읽기 연습', desc: '가운데에 빠르게 바뀌는 글자를 따라 읽는 연습이에요.', levels: 5 }
   };
+
+  // Card grouping and a 5x5 tile motif (lit cell indices) for each game.
+  const categories = [
+    { id: 'speed', name: '속도·시야', desc: '빠르게 보고 넓게 훑어요' },
+    { id: 'memory', name: '기억', desc: '보고, 묶고, 떠올려요' },
+    { id: 'focus', name: '주의·집중', desc: '헷갈리는 것 속에서 하나만 골라요' },
+    { id: 'math', name: '계산', desc: '머릿속으로 빠르게 셈해요' }
+  ];
+  const meta = {
+    schulte: ['speed', [12]], schultesplit: ['speed', [5, 10, 15, 9, 14, 19, 12]],
+    memoryflash: ['speed', [1, 8, 10, 17, 23]], rapidreading: ['speed', [11, 12, 13]],
+    memorygrid: ['memory', [0, 6, 12, 18, 24]], wordpairs: ['memory', [5, 6, 8, 9, 15, 16, 18, 19]],
+    wordrecall: ['memory', [5, 6, 7, 15, 16, 17, 18]], randomdigits: ['memory', [15, 16, 17, 18, 19]],
+    chunking: ['memory', [10, 11, 13, 14]], itemsearch: ['memory', [2, 10, 14, 22]],
+    digitreorder: ['memory', [4, 8, 12, 16, 20]], nback: ['memory', [6, 18]],
+    imagestory: ['memory', [6, 8, 12, 16, 18]], cardmemory: ['memory', [6, 7, 8, 11, 12, 13]],
+    spotdiff: ['memory', [18]],
+    flanker: ['focus', [10, 11, 12, 13, 14, 8, 18]], stroop: ['focus', [10, 11, 12, 13, 14]],
+    lastcircle: ['focus', [3, 9, 21]],
+    mentalmath: ['math', [7, 11, 12, 13, 17]]
+  };
+  for (const [id, [cat, art]] of Object.entries(meta)) Object.assign(GAMES[id], { cat, art });
+  console.assert(Object.values(GAMES).every(game => game.section || game.cat), 'every game needs a category');
 
   const levelLabels = {
     readingdiag: { 1: '읽기 점검' },
@@ -235,6 +258,7 @@
 
   window.BP = Object.freeze({
     games: GAMES,
+    categories,
     levelLabels,
     levelDetails,
     gamePath: game => (GAMES[game].section || 'games') + '/' + GAMES[game].file + '.html',

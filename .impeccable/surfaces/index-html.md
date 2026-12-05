@@ -1,17 +1,16 @@
 ---
-version: 1
+version: 2
 slug: "index-html"
 primary_target: "index.html"
-related_targets: ["games.html","assets/css/common.css"]
+related_targets: ["games.html","assets/css/common.css","assets/js/cards.js"]
 ---
 
-Scope: whole site shell (common.css) plus home and games list; Operate mode. Owner plays alone on a phone.
+Scope: whole site shell (common.css) plus home and games list. Owner plays alone on a phone.
 
 ## Direction contract
-THESIS: Each game is a ride on today's day pass; personal bests earn a stamp. Refuses the category's white-cards-with-icon-grid dashboard.
-OWN-WORLD: Navy #1A1C3A shell (header bar, bottom tab bar, primary buttons) on a white ground; ride-ticket fields in tangerine #FF7A1A, sky #33A6FF, lime #B6E43A, pink; flat colour, no gradients; Black Han Sans display, system Korean body; lists divided by hairlines, not boxes; numbers right-aligned tabular.
-STORY: Open, see today's game as a ticket, tap start in one move; see recent records and how many rides are stamped; browse all 19 games with personal bests.
-FIRST VIEWPORT: Navy bar with brand left, nav right (bottom tab bar under 600px, current page lime). Intro line plus lime "도장 n / 19" pill. Below, a full-width tangerine ticket: kicker, game name at display size, description, tip, best record, a dashed tear line with punched notches, then the navy start button.
-FORM: Assigned direction from the roll, position 5 of my grounded list (amusement-park day pass). seed:dca2527d256d97d1
-SIGNATURE: the ticket with punched tear line on home; the rotated pink "신기록" stamp on every result screen; numbered ride-colour discs in the games list.
-FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+THESIS: Games as dark cards with their own tile art on a light grey ground, grouped by game type.
+OWN-WORLD: #F4F5F9 ground, white header and pill nav, #151A30 cards, accent #3B5BDB; type colours sky / violet / tangerine / lime lit on the 5x5 tile art; one sans family.
+STORY: Open, see today's game in a large dark feature card and start in one tap; pick from recommended cards; check recent records; browse all 19 games by type.
+FIRST VIEWPORT: White header (bottom tab bar under 600px). Feature card with today's game, description, tip, best record, start button, tile art. Then "추천 게임" cards.
+FORM: Pinned by the user's reference (a brain-training academy site): layout idea only, no name, logo, mascot, images, text or code taken. seed: none (pinned)
+SIGNATURE: the per-game 5x5 tile art coloured by game type, on cards, the feature card and the game-page band.

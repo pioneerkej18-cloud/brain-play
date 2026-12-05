@@ -4,26 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>게임 목록 | 두뇌 놀이터</title>
-  <link rel="stylesheet" href="assets/css/fonts.css">
   <link rel="stylesheet" href="assets/css/common.css">
   <style>
-    main { padding-block: 1rem 1.75rem; }
+    main { padding-block: 1.25rem 2rem; }
     h1, h2, p { margin-block: 0 .65rem; }
     h1 { font-size: clamp(1.75rem, 6vw, 2.5rem); }
-    .row { border-bottom: 1px solid var(--line); }
-    .row:last-child { border-bottom: none; }
-    /* the whole row boards the ride: disc, name, best on one line, description under */
-    .ride { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) auto; gap: .15rem .9rem; align-items: center; padding: .9rem 0; color: inherit; text-decoration: none; }
-    @media (hover: hover) { .ride:hover .name { text-decoration: underline; text-underline-offset: .2em; } }
-    .num { grid-row: 1 / 3; align-self: start; display: grid; place-items: center; width: 2.5rem; aspect-ratio: 1; border-radius: 50%; background: var(--ride); font-weight: 700; font-variant-numeric: tabular-nums; }
-    .row:nth-child(4n+1) { --ride: var(--tangerine); }
-    .row:nth-child(4n+2) { --ride: var(--sky); }
-    .row:nth-child(4n+3) { --ride: var(--lime); }
-    .row:nth-child(4n) { --ride: var(--pink-soft); }
-    .name { font-weight: 700; font-size: 1.05rem; }
-    .best { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .best.empty { font-weight: 400; color: var(--muted); }
-    .desc { grid-column: 2 / 4; font-size: .9rem; color: var(--muted); }
+    .intro { color: var(--muted); }
+    .group { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+    .group:first-of-type { border-top: none; padding-top: 0; }
+    .group-head { display: flex; align-items: center; gap: .75rem; margin-bottom: .9rem; }
+    /* the type's colour as a small lit tile, the same colour its cards light up in */
+    .group-head::before { content: ""; width: 1rem; height: 1rem; border-radius: .25rem; background: var(--ride); }
+    .group-head h2 { margin: 0; font-size: 1.25rem; }
+    .group-head p { margin: 0; color: var(--muted); font-size: .9rem; }
   </style>
 </head>
 <body>
@@ -38,14 +31,10 @@
       </nav>
     </div>
   </header>
-  <main class="shell">
+  <main class="shell wide">
     <h1>게임 목록</h1>
-    <p>19가지 놀이 중 하나를 골라 시작하세요. 각 게임은 난이도를 조절할 수 있어요.</p>
-
-    <section aria-label="게임 표">
-      <div id="game-rows" role="list"></div>
-    </section>
-
+    <p class="intro">19가지 놀이 중 하나를 골라 시작하세요. 각 게임은 난이도를 조절할 수 있어요.</p>
+    <div id="groups"></div>
     <p><a class="touch-link" href="about.html">이용 안내 · 면책 · 개인정보</a></p>
   </main>
   <footer class="site-footer">
@@ -55,6 +44,7 @@
     </div>
   </footer>
   <script src="assets/js/storage.js" defer></script>
+  <script src="assets/js/cards.js" defer></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       'use strict';
@@ -70,50 +60,30 @@
         return score + (game === 'chunking' ? '자' : '점');
       }
 
-      const container = document.getElementById('game-rows');
       const games = Object.values(GAMES).filter(game => !game.section);
-      container.replaceChildren(...games.map((game, index) => {
-        const best = BP.best(game.id);
-        const row = document.createElement('div');
-        row.className = 'row';
-        row.setAttribute('role', 'listitem');
-        const link = document.createElement('a');
-        link.className = 'ride';
-        link.href = BP.gamePath(game.id);
-
-        const num = document.createElement('span');
-        num.className = 'num';
-        num.textContent = index + 1;
-        num.setAttribute('aria-hidden', 'true');
-
-        const name = document.createElement('span');
-        name.className = 'name';
-        name.textContent = game.name;
-
-        const bestSpan = document.createElement('span');
-        bestSpan.className = 'best';
-        if (best) {
-          const levelLabel = levelLabels[game.id][best.level] || '레벨 ' + best.level;
-          bestSpan.textContent = formatScore(game.id, best.score);
-          bestSpan.title = levelLabel;
-        } else {
-          bestSpan.classList.add('empty');
-          bestSpan.textContent = '기록 없음';
-        }
-
-        const desc = document.createElement('span');
-        desc.className = 'desc';
-        desc.textContent = game.desc;
-        if (game.note) {
-          const note = document.createElement('span');
-          note.style.display = 'block';
-          note.textContent = game.note;
-          desc.append(note);
-        }
-
-        link.append(num, name, bestSpan, desc);
-        row.append(link);
-        return row;
+      document.getElementById('groups').replaceChildren(...BP.categories.map(category => {
+        const section = document.createElement('section');
+        section.className = 'group cat-' + category.id;
+        section.setAttribute('aria-labelledby', 'group-' + category.id);
+        const head = document.createElement('div');
+        head.className = 'group-head';
+        const title = document.createElement('h2');
+        title.id = 'group-' + category.id;
+        title.textContent = category.name;
+        const desc = document.createElement('p');
+        desc.textContent = category.desc;
+        const text = document.createElement('div');
+        text.append(title, desc);
+        head.append(text);
+        const grid = document.createElement('div');
+        grid.className = 'card-grid';
+        grid.append(...games.filter(game => game.cat === category.id).map(game => {
+          const best = BP.best(game.id);
+          const label = best && '최고 ' + formatScore(game.id, best.score) + ' · ' + (levelLabels[game.id][best.level] || '레벨 ' + best.level);
+          return gameCard(game, label);
+        }));
+        section.append(head, grid);
+        return section;
       }));
     });
   </script>
