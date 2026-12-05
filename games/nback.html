@@ -31,12 +31,16 @@
     .bar { display: block; height: .65rem; background: var(--teal); border-radius: inherit; }
     summary { display: flex; align-items: center; min-height: 48px; cursor: pointer; touch-action: manipulation; }
     @media (max-width: 600px) { #result .actions { flex-direction: column; } }
-    .board { display: grid; grid-template-columns: repeat(3, 1fr); gap: .35rem; width: min(100%, 15rem); margin: auto; }
-    .tile { display: grid; place-items: center; aspect-ratio: 1; border: 1px solid var(--teal); border-radius: .4rem; background: var(--cream); }
-    .lit { background: var(--teal); color: white; font-size: 1.65rem; }
-    #letter { min-height: 1.5em; margin: .4rem 0; }
+    .board { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; width: min(100%, 18rem); margin: auto; }
+    .tile { aspect-ratio: 1; border: 1px solid color-mix(in srgb, var(--teal) 35%, transparent); border-radius: .5rem; background: var(--cream); }
+    .lit { border-color: var(--teal); background: var(--teal); animation: pop .25s cubic-bezier(.2, .8, .2, 1); }
+    /* restarted every trial so a repeated position still reads as a new stimulus */
+    @keyframes pop { from { transform: scale(.85); opacity: .4; } }
+    #letter { min-height: 1.2em; margin: .25rem 0; }
     .controls { grid-template-columns: repeat(2, 1fr); }
-    .controls button[aria-pressed="true"] { background: var(--cream); color: var(--teal); }
+    .controls button[aria-pressed="true"] { background: var(--cream); color: var(--teal); box-shadow: inset 0 0 0 2px var(--teal); }
+    .controls button:disabled { opacity: .4; cursor: not-allowed; }
+    [tabindex="-1"]:focus { outline: none; }
   </style>
 </head>
 <body>
@@ -339,10 +343,9 @@
         const waiting = run.index < run.options.level;
         const position = run.sequences.position[run.index];
         run.pressed = new Set();
-        tiles.forEach((tile, index) => {
-          tile.classList.toggle('lit', index === position);
-          tile.textContent = index === position ? '●' : '';
-        });
+        tiles.forEach(tile => tile.classList.remove('lit'));
+        void tiles[position].offsetWidth; // reflow restarts the pop animation
+        tiles[position].classList.add('lit');
         get('board').setAttribute('aria-label', '켜진 위치 ' + (position + 1) + '번 칸');
         get('instruction').textContent = waiting ? '위치와 글자를 기억해요.' : 'N번 전과 같은 자극을 표시해요.';
         get('progress').textContent = (run.index + 1) + ' / ' + (20 + run.options.level);
