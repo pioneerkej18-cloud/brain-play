@@ -4,16 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>달라진 그림 찾기 | 두뇌 놀이터</title>
+  <link rel="stylesheet" href="../assets/css/fonts.css">
   <link rel="stylesheet" href="../assets/css/common.css">
   <script src="../assets/js/storage.js" defer></script>
   <style>
     main { padding-block: 1rem 1.75rem; }
     h1, h2, p { margin-block: 0 .65rem; }
-    .panel { padding: clamp(10px, 3vw, 24px); background: var(--sand); border-radius: .85rem; }
+    .panel { padding: clamp(10px, 3vw, 24px); background: var(--surface); border-radius: .85rem; }
     form { display: grid; gap: .5rem; margin-top: 1rem; }
     select { width: 100%; min-width: 0; padding-inline: .3rem; }
     .check { display: flex; align-items: center; gap: .5rem; min-height: 48px; cursor: pointer; }
-    .check input { width: 1.25rem; height: 1.25rem; accent-color: var(--teal); }
+    .check input { width: 1.25rem; height: 1.25rem; accent-color: var(--accent); }
     .count { text-align: center; font-size: 3rem; font-weight: bold; padding-block: 2rem; }
     .actions, .stats { display: flex; flex-wrap: wrap; gap: .5rem; }
     .actions { margin-top: .75rem; }
@@ -21,14 +22,13 @@
     .stats { margin: 0 0 .75rem; }
     dt { font-size: .85rem; }
     dd { margin: 0; font-size: clamp(1rem, 5vw, 1.6rem); font-weight: bold; }
-    .badge { background: var(--teal); color: white; padding: .15rem .5rem; border-radius: .4rem; display: inline-block; }
     #history { padding: 0; list-style: none; }
     #history li { display: grid; grid-template-columns: 2.5em 1fr auto; align-items: center; gap: .5rem; }
-    .track { background: var(--cream); border-radius: .3rem; }
-    .bar { display: block; height: .65rem; background: var(--teal); border-radius: inherit; }
+    .track { background: var(--bg); border-radius: .3rem; }
+    .bar { display: block; height: .65rem; background: var(--accent); border-radius: inherit; }
     #message { min-height: 1.55em; }
     @media (max-width: 600px) { #result .actions { flex-direction: column; } }
-    .scene { display: block; width: min(100%, 400px); height: auto; margin-inline: auto; border-radius: .65rem; background: var(--cream); color: var(--ink); }
+    .scene { display: block; width: min(100%, 400px); height: auto; margin-inline: auto; border-radius: .65rem; background: var(--bg); color: var(--ink); }
     #scene { border-radius: 0; touch-action: manipulation; }
     #scene[data-phase="search"] { cursor: crosshair; }
     #scene:focus:not(:focus-visible) { outline: none; }
@@ -41,12 +41,17 @@
     <a class="touch-link" href="../index.html">두뇌 놀이터</a>
     <nav class="site-nav" aria-label="사이트 메뉴">
       <a class="touch-link" href="../index.html">홈</a>
-      <a class="touch-link" href="../games.html">게임</a>
+      <a class="touch-link" href="../games.html" aria-current="page">게임</a>
+      <a class="touch-link" href="../tools.html">도구</a>
       <a class="touch-link" href="../records.html">기록</a>
     </nav>
   </div></header>
   <main class="shell">
-    <h1>달라진 그림 찾기</h1>
+    <header class="game-hero" style="--ride: var(--sky)">
+      <a class="touch-link back" href="../games.html">← 게임 목록</a>
+      <div class="game-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <h1>달라진 그림 찾기</h1>
+    </header>
     <p id="memory" role="status" hidden>이 기록은 창을 닫으면 사라져요.</p>
     <section id="setup" class="panel" aria-label="게임 설정">
       <p id="description"></p>
@@ -82,7 +87,7 @@
       </div>
     </section>
     <section id="result" class="panel" aria-label="게임 결과" hidden>
-      <h2 id="result-title" tabindex="-1">달라진 그림 찾기 결과</h2>
+      <h2 id="result-title" tabindex="-1">결과</h2>
       <p id="result-meta"></p>
       <dl id="metrics" class="stats"></dl>
       <div id="review"></div>

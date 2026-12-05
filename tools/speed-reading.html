@@ -4,22 +4,23 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>속도 읽기 연습 · 두뇌 놀이터</title>
+  <link rel="stylesheet" href="../assets/css/fonts.css">
   <link rel="stylesheet" href="../assets/css/common.css">
   <style>
     main { padding-block: 1.25rem; min-block-size: 55vh; overflow-wrap: anywhere; }
     h1, h2 { line-height: 1.25; }
     input, textarea, select { max-width: 100%; min-height: 48px; font: inherit; }
-    input:not([type=radio]), textarea { border: 1px solid var(--teal); border-radius: .5rem; padding: .55rem; background: white; }
+    input:not([type=radio]), textarea { border: 1px solid var(--accent); border-radius: .5rem; padding: .55rem; background: white; }
     textarea { width: 100%; }
     .actions, .toolbar { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .75rem; }
-    .panel { background: var(--sand); border-radius: .75rem; padding: 1rem; margin-block: 1rem; }
+    .panel { background: var(--surface); border-radius: .75rem; padding: 1rem; margin-block: 1rem; }
     .stack { display: grid; gap: .5rem; }
     .stack button { text-align: start; justify-content: start; }
     .trend { list-style: none; padding: 0; display: grid; gap: .5rem; }
-    .trend li::after { content: ''; display: block; height: .3rem; width: var(--percent); margin-top: .2rem; background: var(--teal); border-radius: .25rem; }
+    .trend li::after { content: ''; display: block; height: .3rem; width: var(--percent); margin-top: .2rem; background: var(--accent); border-radius: .25rem; }
     .reading-display { display: grid; place-items: center; min-height: 11rem; font-size: clamp(1.2rem,5vw,2rem); font-weight: 650; text-align: center; }
     .reading-display.line:has(span) { grid-template-columns: repeat(3,minmax(0,1fr)); }
-    progress { width: 100%; accent-color: var(--teal); }
+    progress { width: 100%; accent-color: var(--accent); }
     summary { min-height: 48px; cursor: pointer; padding-block: .6rem; }
   </style>
 </head>
@@ -29,7 +30,7 @@
     <nav class="site-nav" aria-label="사이트 메뉴">
       <a class="touch-link" href="../index.html">홈</a>
       <a class="touch-link" href="../games.html">게임</a>
-      <a class="touch-link" href="../tools.html">도구</a>
+      <a class="touch-link" href="../tools.html" aria-current="page">도구</a>
       <a class="touch-link" href="../records.html">기록</a>
     </nav>
   </div></header>

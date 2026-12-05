@@ -4,17 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>플랭커 과제 | 두뇌 놀이터</title>
+  <link rel="stylesheet" href="../assets/css/fonts.css">
   <link rel="stylesheet" href="../assets/css/common.css">
   <script src="../assets/js/storage.js" defer></script>
   <style>
     main { padding-block: 1rem 1.75rem; }
     h1, h2, p { margin-block: 0 .65rem; }
     h1 { font-size: clamp(1.75rem, 6vw, 2.5rem); }
-    .panel { padding: clamp(10px, 3vw, 24px); background: var(--sand); border-radius: .85rem; }
+    .panel { padding: clamp(10px, 3vw, 24px); background: var(--surface); border-radius: .85rem; }
     form { display: grid; gap: .4rem; margin-top: 1rem; }
     ol { padding-inline-start: 1.4rem; }
     .check { display: flex; align-items: center; gap: .5rem; min-height: 48px; cursor: pointer; }
-    .check input { width: 1.25rem; height: 1.25rem; accent-color: var(--teal); }
+    .check input { width: 1.25rem; height: 1.25rem; accent-color: var(--accent); }
     .count, .stimulus { text-align: center; font-size: clamp(2rem, 9vw, 3.5rem); font-weight: bold; }
     .count { padding-block: 2rem; }
     .actions, .stats { display: flex; gap: .5rem; }
@@ -24,11 +25,10 @@
     dt { font-size: .85rem; }
     dd { margin: 0; font-size: clamp(1rem, 4.8vw, 1.65rem); font-weight: bold; font-variant-numeric: tabular-nums; }
     .controls { display: grid; gap: .4rem; margin-block: .75rem; }
-    .badge { display: inline-block; background: var(--teal); color: white; padding: .15rem .5rem; border-radius: .4rem; }
     .history { list-style: none; padding: 0; }
     .history li { display: grid; grid-template-columns: 2.25em 1fr auto; align-items: center; gap: .5rem; margin-block: .4rem; }
-    .track { background: var(--cream); border-radius: .3rem; }
-    .bar { display: block; height: .65rem; background: var(--teal); border-radius: inherit; }
+    .track { background: var(--bg); border-radius: .3rem; }
+    .bar { display: block; height: .65rem; background: var(--accent); border-radius: inherit; }
     @media (max-width: 600px) { #result .actions { flex-direction: column; } }
     .arrows { display: flex; justify-content: center; gap: .05em; min-height: 1.6em; font-size: clamp(1.6rem, 8vw, 3.2rem); }
     .arrows span { width: 1em; }
@@ -41,12 +41,17 @@
     <a class="touch-link" href="../index.html">두뇌 놀이터</a>
     <nav class="site-nav" aria-label="사이트 메뉴">
       <a class="touch-link" href="../index.html">홈</a>
-      <a class="touch-link" href="../games.html">게임</a>
+      <a class="touch-link" href="../games.html" aria-current="page">게임</a>
+      <a class="touch-link" href="../tools.html">도구</a>
       <a class="touch-link" href="../records.html">기록</a>
     </nav>
   </div></header>
   <main class="shell">
-    <h1>플랭커 과제</h1>
+    <header class="game-hero" style="--ride: var(--sky)">
+      <a class="touch-link back" href="../games.html">← 게임 목록</a>
+      <div class="game-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <h1>플랭커 과제</h1>
+    </header>
     <p id="memory" role="status" hidden>이 기록은 창을 닫으면 사라져요.</p>
     <section id="setup" class="panel" aria-label="게임 설정">
       <ol>
@@ -91,7 +96,7 @@
       </div>
     </section>
     <section id="result" class="panel" aria-label="게임 결과" hidden>
-      <h2 id="result-title" tabindex="-1">플랭커 과제 결과</h2>
+      <h2 id="result-title" tabindex="-1">결과</h2>
       <p id="result-meta"></p>
       <dl id="metrics" class="stats"></dl>
       <p id="breakdown"></p>

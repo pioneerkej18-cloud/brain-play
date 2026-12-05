@@ -1,0 +1,141 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-05T00:00:00Z",
+  "title": "Design System: 두뇌 놀이터",
+  "extensions": {
+    "colorMeta": {
+      "navy": { "role": "primary", "displayName": "Park Navy", "canonical": "#1A1C3A", "tonalRamp": ["#0B0C1C", "#1A1C3A", "#2C2F5C", "#45497E", "#6B6F9E", "#9497BE", "#C2C4DB", "#ECEDF5"] },
+      "navy-hover": { "role": "primary", "displayName": "Navy Lift", "canonical": "#2C2F5C", "tonalRamp": ["#121430", "#1F2147", "#2C2F5C", "#45497E", "#6B6F9E", "#9497BE", "#C2C4DB", "#ECEDF5"] },
+      "tangerine": { "role": "secondary", "displayName": "Tangerine Ticket", "canonical": "#FF7A1A", "tonalRamp": ["#4A1F00", "#7A3500", "#B04E05", "#E0670E", "#FF7A1A", "#FFA060", "#FFC9A0", "#FFEEDF"] },
+      "lime": { "role": "secondary", "displayName": "Lime Stamp", "canonical": "#B6E43A", "tonalRamp": ["#28350A", "#435A12", "#62821C", "#88B228", "#B6E43A", "#CCEE75", "#E2F6AE", "#F5FCE3"] },
+      "sky": { "role": "secondary", "displayName": "Sky Ride", "canonical": "#33A6FF", "tonalRamp": ["#00213D", "#003A66", "#005A9C", "#1683D6", "#33A6FF", "#70C1FF", "#AAD9FF", "#E3F2FF"] },
+      "stamp-pink": { "role": "tertiary", "displayName": "Stamp Pink", "canonical": "#D6246A", "tonalRamp": ["#3D0A1E", "#661133", "#991A4C", "#D6246A", "#E8578F", "#F285B0", "#FFB3CD", "#FFE6EF"] },
+      "pink-disc": { "role": "tertiary", "displayName": "Pink Disc", "canonical": "#FFB3CD", "tonalRamp": ["#3D0A1E", "#661133", "#991A4C", "#D6246A", "#E8578F", "#F285B0", "#FFB3CD", "#FFE6EF"] },
+      "paper": { "role": "neutral", "displayName": "Paper", "canonical": "#FFFFFF", "tonalRamp": ["#1A1C3A", "#3A3D5E", "#55587A", "#8A8DA8", "#C5C8D9", "#E1E3EE", "#F1F2F8", "#FFFFFF"] },
+      "surface": { "role": "neutral", "displayName": "Dusk Surface", "canonical": "#F1F2F8", "tonalRamp": ["#1A1C3A", "#3A3D5E", "#55587A", "#8A8DA8", "#C5C8D9", "#E1E3EE", "#F1F2F8", "#FFFFFF"] },
+      "hairline": { "role": "neutral", "displayName": "Hairline", "canonical": "#E1E3EE", "tonalRamp": ["#1A1C3A", "#3A3D5E", "#55587A", "#8A8DA8", "#C5C8D9", "#E1E3EE", "#F1F2F8", "#FFFFFF"] },
+      "muted-ink": { "role": "neutral", "displayName": "Muted Ink", "canonical": "#55587A", "tonalRamp": ["#1A1C3A", "#3A3D5E", "#55587A", "#8A8DA8", "#C5C8D9", "#E1E3EE", "#F1F2F8", "#FFFFFF"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Game name on today's ticket." },
+      "headline": { "displayName": "Headline", "purpose": "Page h1." },
+      "title": { "displayName": "Title", "purpose": "Section h2s and tool names. Last level in Black Han Sans." },
+      "body": { "displayName": "Body", "purpose": "Paragraphs, row names, h3 and below at bold." },
+      "label": { "displayName": "Label", "purpose": "Dates, descriptions, tips, stat labels in muted ink." },
+      "numeral": { "displayName": "Numeral", "purpose": "Scores, bests, counts, disc numbers: bold tabular, right-aligned in lists." }
+    },
+    "shadows": [
+      { "name": "pressed-toggle-ring", "value": "inset 0 0 0 2px #1A1C3A", "purpose": "aria-pressed toggle in game controls; an outline, not elevation. The system otherwise has no shadows." }
+    ],
+    "motion": [
+      { "name": "press", "value": "transform .1s; scale(.98) on :active", "purpose": "Button press feedback." },
+      { "name": "fill", "value": "background-color .15s", "purpose": "Button hover fill change." },
+      { "name": "stimulus-pop", "value": "pop .25s cubic-bezier(.2, .8, .2, 1)", "purpose": "Game stimulus onset only (n-back lit tile)." },
+      { "name": "reduced-motion", "value": "animation: none; transition: none", "purpose": "All motion off under prefers-reduced-motion." }
+    ],
+    "breakpoints": [
+      { "name": "phone", "value": "600px", "purpose": "At and below: bottom tab bar, stacked action buttons." }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Navy start button; the one-tap action to play.",
+      "html": "<button class=\"ds-btn-primary\">시작하기</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; min-block-size: 48px; min-inline-size: 48px; padding: .5rem .9rem; border: 1.5px solid #1A1C3A; border-radius: .75rem; background: #1A1C3A; color: #fff; font: inherit; font-weight: 600; cursor: pointer; transition: background-color .15s, transform .1s; } .ds-btn-primary:hover { background: #2C2F5C; } .ds-btn-primary:active { transform: scale(.98); } .ds-btn-primary:focus-visible { outline: 3px solid #33A6FF; outline-offset: 2px; }"
+    },
+    {
+      "name": "Outlined Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Default button: paper fill, navy stroke.",
+      "html": "<button class=\"ds-btn\">전체 게임 보기</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; min-block-size: 48px; min-inline-size: 48px; padding: .5rem .9rem; border: 1.5px solid #1A1C3A; border-radius: .75rem; background: #fff; color: #1A1C3A; font: inherit; font-weight: 600; cursor: pointer; transition: background-color .15s, transform .1s; } .ds-btn:hover { background: #F1F2F8; } .ds-btn:active { transform: scale(.98); } .ds-btn:focus-visible { outline: 3px solid #33A6FF; outline-offset: 2px; }"
+    },
+    {
+      "name": "Ticket",
+      "kind": "card",
+      "refersTo": "ticket",
+      "description": "Today's game as a tangerine ride ticket with a punched tear line above the action stub.",
+      "html": "<section class=\"ds-ticket\"><h2>N-백</h2><p>몇 칸 전과 같은 위치인지 맞혀요.</p><dl class=\"ds-ticket-meta\"><div><dt>최고</dt><dd>87%</dd></div></dl><div class=\"ds-ticket-stub\"><button class=\"ds-ticket-go\">시작하기</button></div></section>",
+      "css": ".ds-ticket { position: relative; display: grid; gap: .5rem; padding: 1.25rem; border-radius: 1rem; background: #FF7A1A; color: #1A1C3A; } .ds-ticket h2 { margin: 0; font-family: 'Black Han Sans', sans-serif; font-weight: 400; font-size: clamp(2.25rem, 10vw, 3rem); line-height: 1.05; } .ds-ticket p { margin: 0; } .ds-ticket-meta { display: flex; gap: 1rem; margin: 0; font-size: .9rem; } .ds-ticket-meta div { display: flex; gap: .3rem; } .ds-ticket-meta dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; } .ds-ticket-stub { position: relative; display: flex; margin-top: .75rem; padding-top: 1rem; border-top: 2px dashed color-mix(in srgb, #1A1C3A 40%, transparent); } .ds-ticket-stub::before, .ds-ticket-stub::after { content: ''; position: absolute; top: -.75rem; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: #fff; } .ds-ticket-stub::before { left: -1.95rem; } .ds-ticket-stub::after { right: -1.95rem; } .ds-ticket-go { flex: 1; min-block-size: 48px; border: 1.5px solid #1A1C3A; border-radius: .75rem; background: #1A1C3A; color: #fff; font: inherit; font-weight: 600; cursor: pointer; } .ds-ticket-go:hover { background: #2C2F5C; } .ds-ticket-go:focus-visible { outline: 3px solid #33A6FF; outline-offset: 2px; }"
+    },
+    {
+      "name": "Ride Row",
+      "kind": "custom",
+      "refersTo": "ride-disc",
+      "description": "Games list row: numbered ride-colour disc, name, right-aligned best, description; hairline divided.",
+      "html": "<ol class=\"ds-rides\"><li><a class=\"ds-ride\" href=\"#\"><span class=\"ds-num\" style=\"--ride:#FF7A1A\">1</span><span class=\"ds-name\">N-백</span><span class=\"ds-best\">87%</span><span class=\"ds-desc\">위치 기억</span></a></li><li><a class=\"ds-ride\" href=\"#\"><span class=\"ds-num\" style=\"--ride:#33A6FF\">2</span><span class=\"ds-name\">스트룹</span><span class=\"ds-best\">1.2초</span><span class=\"ds-desc\">색과 글자</span></a></li></ol>",
+      "css": ".ds-rides { list-style: none; margin: 0; padding: 0; } .ds-rides li { border-bottom: 1px solid #E1E3EE; } .ds-rides li:last-child { border-bottom: none; } .ds-ride { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) auto; gap: .15rem .9rem; align-items: center; padding: .9rem 0; color: #1A1C3A; text-decoration: none; } .ds-ride:hover .ds-name { text-decoration: underline; text-underline-offset: .2em; } .ds-ride:focus-visible { outline: 3px solid #33A6FF; outline-offset: 2px; } .ds-num { grid-row: 1 / 3; align-self: start; display: grid; place-items: center; width: 2.5rem; aspect-ratio: 1; border-radius: 50%; background: var(--ride); font-weight: 700; font-variant-numeric: tabular-nums; } .ds-name { font-weight: 700; font-size: 1.05rem; } .ds-best { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; } .ds-desc { grid-column: 2 / 4; font-size: .9rem; color: #55587A; }"
+    },
+    {
+      "name": "Record Stamp",
+      "kind": "chip",
+      "refersTo": "stamp-pink",
+      "description": "Rotated pink 신기록 stamp on result screens.",
+      "html": "<p class=\"ds-stamp\">신기록</p>",
+      "css": ".ds-stamp { display: inline-block; margin: 0; padding: .1rem .55rem; border: 2px solid #D6246A; border-radius: .4rem; color: #D6246A; font-weight: 700; transform: rotate(-6deg); }"
+    },
+    {
+      "name": "Stamp-Count Pill",
+      "kind": "chip",
+      "refersTo": "stamp-count-pill",
+      "description": "Lime pill counting rides stamped.",
+      "html": "<span class=\"ds-pill\">도장 7 / 19</span>",
+      "css": ".ds-pill { display: inline-block; padding: .2rem .75rem; border-radius: 99px; background: #B6E43A; color: #1A1C3A; font-weight: 700; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Tool page field: paper fill, 1px navy stroke.",
+      "html": "<input class=\"ds-input\" type=\"text\" placeholder=\"입력\">",
+      "css": ".ds-input { min-height: 48px; padding: .55rem; border: 1px solid #1A1C3A; border-radius: .5rem; background: #fff; color: #1A1C3A; font: inherit; } .ds-input:focus-visible { outline: 3px solid #33A6FF; outline-offset: 2px; }"
+    },
+    {
+      "name": "Site Header",
+      "kind": "nav",
+      "refersTo": "site-header",
+      "description": "Navy bar: display-face brand left, links right, current page lime.",
+      "html": "<header class=\"ds-header\"><a class=\"ds-brand\" href=\"#\">두뇌 놀이터</a><nav class=\"ds-nav\"><a href=\"#\" aria-current=\"page\">홈</a><a href=\"#\">게임</a><a href=\"#\">도구</a></nav></header>",
+      "css": ".ds-header { display: flex; align-items: center; justify-content: space-between; padding-inline: 12px; background: #1A1C3A; color: #fff; } .ds-brand { display: inline-flex; align-items: center; min-block-size: 48px; font-family: 'Black Han Sans', sans-serif; font-size: 1.35rem; color: #fff; text-decoration: none; } .ds-nav { display: flex; gap: .25rem; } .ds-nav a { display: inline-flex; align-items: center; min-block-size: 48px; padding-inline: .75rem; color: #fff; opacity: .75; text-decoration: none; } .ds-nav a[aria-current='page'] { opacity: 1; color: #B6E43A; font-weight: 700; } .ds-header a:focus-visible { outline: 3px solid #B6E43A; outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Day Pass",
+    "overview": "Every game is a ride on today's pass. A navy shell (header bar, bottom tab bar, primary buttons) frames a plain white ground, and the rides arrive as flat fields of ticket colour: tangerine, sky, lime and pink. Personal bests earn a rotated pink stamp. The system refuses the category's default of white cards with an icon grid; lists are rows divided by hairlines, and colour is carried by a ticket, a disc or a pill, never by a boxed card.\n\nDensity is phone-first and single-column: one 40rem column, 48px touch targets everywhere, a fixed bottom tab bar under 600px. Display type is Black Han Sans, heavy and condensed, self-hosted; everything else is the Korean system sans. Colour is flat: no gradients, no drop shadows. Motion is limited to press feedback and the game stimulus itself, and all of it switches off under reduced motion.",
+    "keyCharacteristics": [
+      "Navy shell on a white ground; ticket colours as flat fills.",
+      "Black Han Sans only for h1 and h2; small headings and all UI in the body face.",
+      "Lists divided by 1px hairlines, not boxes; numbers bold, tabular, right-aligned.",
+      "No gradients, no shadows; depth comes from colour fields and the surface tint.",
+      "48px minimum touch targets and a sky focus ring on every interactive element."
+    ],
+    "rules": [
+      { "name": "The Flat Ticket Rule", "body": "Ride colours are solid fills with navy text on top. No gradients, no tints layered over them, no white text on tangerine, lime or sky.", "section": "colors" },
+      { "name": "The Ride Cycle Rule", "body": "Lists of rides colour their discs in a fixed cycle: tangerine, sky, lime, pink-disc (games list, `4n+1..4n`). Tools take the same palette in their own order. A colour identifies position in the list, not meaning.", "section": "colors" },
+      { "name": "The Navy Shell Rule", "body": "Navy is structure and action: the bars, the primary button, outlines. It never becomes a content field the way the ticket colours do.", "section": "colors" },
+      { "name": "The Two-Heading Display Rule", "body": "Black Han Sans is for h1 and h2 only. h3 and smaller headings use the body face at bold. The display face has one weight; never fake-bold it.", "section": "typography" },
+      { "name": "The Tabular Score Rule", "body": "Every number that can be compared (score, best, count) is bold with `font-variant-numeric: tabular-nums`.", "section": "typography" },
+      { "name": "The Local Font Rule", "body": "Fonts are self-hosted; pages link `fonts.css` before `common.css` and make no external font or CDN requests.", "section": "typography" },
+      { "name": "The No-Lift Rule", "body": "Nothing floats. Hover changes fill, press scales to 0.98; neither adds a shadow.", "section": "elevation" }
+    ],
+    "dos": [
+      "**Do** keep ride colours flat with navy text on them (navy on tangerine, sky, lime, pink-disc).",
+      "**Do** divide lists with 1px Hairline rules and right-align bold tabular numbers.",
+      "**Do** reserve Black Han Sans for h1, h2 and the brand; set h3 and below in the body face at bold.",
+      "**Do** keep every interactive element at least 48px and give it the 3px sky focus ring.",
+      "**Do** self-host fonts and link `fonts.css` before `common.css`.",
+      "**Do** honour reduced motion: the shared rule removes all animation and transitions."
+    ],
+    "donts": [
+      "**Don't** use gradients or box-shadows; depth is colour fields and the surface tint.",
+      "**Don't** wrap list items in boxed cards or build an icon grid of white cards.",
+      "**Don't** put white text on tangerine, lime or sky, or use Stamp Pink as a fill behind navy text.",
+      "**Don't** animate anything on a play screen except the stimulus.",
+      "**Don't** load fonts or scripts from external CDNs."
+    ]
+  }
+}

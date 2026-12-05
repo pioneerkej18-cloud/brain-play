@@ -4,25 +4,26 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>숫자-단어 변환기 · 두뇌 놀이터</title>
+  <link rel="stylesheet" href="../assets/css/fonts.css">
   <link rel="stylesheet" href="../assets/css/common.css">
   <style>
     main { padding-block: 1.25rem; min-block-size: 55vh; overflow-wrap: anywhere; }
     h1, h2 { line-height: 1.25; }
     input, textarea, select { max-width: 100%; min-height: 48px; font: inherit; }
-    input:not([type=radio]), textarea { border: 1px solid var(--teal); border-radius: .5rem; padding: .55rem; background: white; }
+    input:not([type=radio]), textarea { border: 1px solid var(--accent); border-radius: .5rem; padding: .55rem; background: white; }
     textarea { width: 100%; }
     .actions, .toolbar { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .75rem; }
-    .panel { background: var(--sand); border-radius: .75rem; padding: 1rem; margin-block: 1rem; }
+    .panel { background: var(--surface); border-radius: .75rem; padding: 1rem; margin-block: 1rem; }
     .stack { display: grid; gap: .5rem; }
     .stack button { text-align: start; justify-content: start; }
     .trend { list-style: none; padding: 0; display: grid; gap: .5rem; }
-    .trend li { border-inline-start: 4px solid var(--teal); padding-inline-start: .5rem; }
+    .trend li { padding-block: .4rem; border-bottom: 1px solid var(--line); }
     .map-fields { display: grid; grid-template-columns: 2rem minmax(0,1fr); align-items: center; gap: .35rem; }
     .entries { padding: 0; list-style: none; }
-    .entries li { display: flex; align-items: center; justify-content: space-between; gap: .5rem; border-top: 1px solid var(--cream); }
+    .entries li { display: flex; align-items: center; justify-content: space-between; gap: .5rem; border-top: 1px solid var(--bg); }
     #search { width: 100%; }
     #choices label { min-height: 48px; }
-    [aria-pressed="true"] { background: var(--teal); color: white; }
+    [aria-pressed="true"] { background: var(--accent); color: white; }
   </style>
 </head>
 <body>
@@ -31,7 +32,7 @@
     <nav class="site-nav" aria-label="사이트 메뉴">
       <a class="touch-link" href="../index.html">홈</a>
       <a class="touch-link" href="../games.html">게임</a>
-      <a class="touch-link" href="../tools.html">도구</a>
+      <a class="touch-link" href="../tools.html" aria-current="page">도구</a>
       <a class="touch-link" href="../records.html">기록</a>
     </nav>
   </div></header>

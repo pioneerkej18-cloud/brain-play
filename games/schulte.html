@@ -4,16 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>슐테 테이블 | 두뇌 놀이터</title>
+  <link rel="stylesheet" href="../assets/css/fonts.css">
   <link rel="stylesheet" href="../assets/css/common.css">
   <style>
     main { padding-block: 1rem 1.75rem; }
     h1, h2, p { margin-block: 0 .65rem; }
     h1 { font-size: clamp(1.75rem, 6vw, 2.5rem); }
-    .panel { padding: clamp(10px, 3vw, 24px); background: var(--sand); border-radius: .85rem; }
+    .panel { padding: clamp(10px, 3vw, 24px); background: var(--surface); border-radius: .85rem; }
     .rules { padding-inline-start: 1.25rem; }
     .settings { display: grid; gap: .35rem; margin-block: 1rem; }
     .check { display: flex; align-items: center; gap: .5rem; min-height: 48px; cursor: pointer; }
-    .check input { width: 1.25rem; height: 1.25rem; accent-color: var(--teal); }
+    .check input { width: 1.25rem; height: 1.25rem; accent-color: var(--accent); }
     .actions, .stats { display: flex; gap: .5rem; }
     .actions > * { flex: 1; text-align: center; }
     .stats { margin: 0 0 .65rem; }
@@ -25,22 +26,19 @@
     .grid { display: grid; grid-template-columns: repeat(var(--size), minmax(48px, 1fr)); gap: 4px; }
     .cell { padding: 0; aspect-ratio: 1; font-size: clamp(1rem, 4vw, 1.35rem); font-weight: bold; line-height: 1; flex-direction: column; gap: 2px; }
     .cell small { font-size: .56rem; }
-    .orange { color: #8E3608; border-color: var(--orange); }
+    .orange { color: #8E3608; border-color: var(--hot); }
     .found { opacity: .55; text-decoration: line-through; }
-    .wrong { outline: 2px solid var(--orange); outline-offset: -3px; animation: shake .3s ease; }
+    .wrong { outline: 2px solid var(--hot); outline-offset: -3px; animation: shake .3s ease; }
     @keyframes shake { 25%, 75% { transform: translateX(-2px); } 50% { transform: translateX(2px); } }
     .dot { position: absolute; inset: 50% auto auto 50%; transform: translate(-50%, -50%); width: 9px; height: 9px; border: 1px solid white; border-radius: 50%; background: var(--ink); pointer-events: none; }
     .count { padding-block: 2rem; text-align: center; font-size: 3rem; font-weight: bold; }
-    .badge { display: inline-block; border-radius: .35rem; padding: .1rem .4rem; background: var(--teal); color: white; }
     .history { list-style: none; padding: 0; margin: .5rem 0; }
     .history li { display: grid; grid-template-columns: 2.5em 1fr auto; gap: .5rem; align-items: center; margin: .3rem 0; }
-    .bar { height: .65rem; border-radius: .3rem; background: var(--teal); }
+    .bar { height: .65rem; border-radius: .3rem; background: var(--accent); }
     details { margin: .8rem 0; }
     summary { display: flex; align-items: center; min-height: 48px; cursor: pointer; touch-action: manipulation; }
-    summary::before { content: '+'; margin-inline-end: .5rem; }
-    details[open] summary::before { content: '−'; }
     table { width: 100%; text-align: center; border-collapse: collapse; }
-    th, td { padding: .2rem; border-bottom: 1px solid var(--sand); }
+    th, td { padding: .2rem; border-bottom: 1px solid var(--surface); }
     @media (max-width: 600px) { #result .actions { flex-direction: column; } }
   </style>
   <script src="../assets/js/storage.js" defer></script>
@@ -51,13 +49,18 @@
       <a class="touch-link" href="../index.html">두뇌 놀이터</a>
       <nav class="site-nav" aria-label="사이트 메뉴">
         <a class="touch-link" href="../index.html">홈</a>
-        <a class="touch-link" href="../games.html">게임</a>
+        <a class="touch-link" href="../games.html" aria-current="page">게임</a>
+        <a class="touch-link" href="../tools.html">도구</a>
         <a class="touch-link" href="../records.html">기록</a>
       </nav>
     </div>
   </header>
   <main class="shell">
-    <h1>슐테 테이블</h1>
+    <header class="game-hero" style="--ride: var(--tangerine)">
+      <a class="touch-link back" href="../games.html">← 게임 목록</a>
+      <div class="game-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <h1>슐테 테이블</h1>
+    </header>
     <p id="memory" role="status" hidden>이 기록은 창을 닫으면 사라져요.</p>
     <section id="setup" class="panel" aria-label="게임 설정">
       <p>섞여 있는 숫자를 정해진 순서로 찾는 놀이예요. 판마다 숫자 위치가 달라져요.</p>
@@ -103,7 +106,7 @@
       </div>
     </section>
     <section id="result" class="panel" aria-label="게임 결과" hidden>
-      <h2 id="result-title" tabindex="-1">슐테 테이블 결과</h2>
+      <h2 id="result-title" tabindex="-1">결과</h2>
       <p id="result-meta"></p>
       <dl class="stats">
         <div><dt>기록 시간</dt><dd id="result-score"></dd></div>

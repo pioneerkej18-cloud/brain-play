@@ -4,30 +4,30 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>트럼프 카드 암기 | 두뇌 놀이터</title>
+  <link rel="stylesheet" href="../assets/css/fonts.css">
   <link rel="stylesheet" href="../assets/css/common.css">
   <script src="../assets/js/storage.js" defer></script>
   <style>
     main { padding-block: 1rem 1.75rem; }
     h1, h2, p { margin-block: 0 .65rem; }
     h1 { font-size: clamp(1.65rem, 6vw, 2.5rem); }
-    .panel { padding: 10px; background: var(--sand); border-radius: .85rem; }
+    .panel { padding: 10px; background: var(--surface); border-radius: .85rem; }
     form, .stack { display: grid; gap: .5rem; }
     form label { min-height: 48px; display: flex; align-items: center; gap: .4rem; }
     select { width: 100%; padding-inline: .45rem; }
-    input { accent-color: var(--teal); }
+    input { accent-color: var(--accent); }
     .actions, .stats { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .75rem; }
     .actions > *, .stats > * { flex: 1 1 auto; }
     .stats strong { display: block; font-size: 1.45rem; }
-    .badge { background: var(--teal); color: white; padding: .2rem .5rem; border-radius: .35rem; }
     #count { font-size: 2.5rem; font-weight: bold; }
     #history { list-style: none; padding: 0; }
     #history li { display: grid; grid-template-columns: 1fr auto; gap: .5rem; align-items: center; }
-    .bar { height: .65rem; border-radius: .3rem; background: var(--teal); }
+    .bar { height: .65rem; border-radius: .3rem; background: var(--accent); }
     @media (max-width: 600px) { #result .actions { flex-direction: column; } }
 
     .slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(48px, 1fr)); gap: 4px; margin-block: .5rem; }
     .deck { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 2px; }
-    .card { display: flex; align-items: center; justify-content: center; flex-direction: column; min-height: 48px; padding: 0; color: var(--ink); background: var(--cream); border: 1px solid currentColor; border-radius: .3rem; font-weight: bold; line-height: 1.1; }
+    .card { display: flex; align-items: center; justify-content: center; flex-direction: column; min-height: 48px; padding: 0; color: var(--ink); background: var(--bg); border: 1px solid currentColor; border-radius: .3rem; font-weight: bold; line-height: 1.1; }
     .deck .card { min-width: 0; font-size: clamp(.75rem, 3vw, 1rem); }
     .warm { color: #E8590C; }
     .card:disabled { opacity: .45; }
@@ -43,13 +43,18 @@
       <a class="touch-link" href="../index.html">두뇌 놀이터</a>
       <nav class="site-nav" aria-label="사이트 메뉴">
         <a class="touch-link" href="../index.html">홈</a>
-        <a class="touch-link" href="../games.html">게임</a>
+        <a class="touch-link" href="../games.html" aria-current="page">게임</a>
+        <a class="touch-link" href="../tools.html">도구</a>
         <a class="touch-link" href="../records.html">기록</a>
       </nav>
     </div>
   </header>
   <main class="shell">
-    <h1>트럼프 카드 암기</h1>
+    <header class="game-hero" style="--ride: var(--sky)">
+      <a class="touch-link back" href="../games.html">← 게임 목록</a>
+      <div class="game-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <h1>트럼프 카드 암기</h1>
+    </header>
     <p id="memory" role="status" hidden>이 기록은 창을 닫으면 사라져요.</p>
     <section id="setup" class="panel" aria-labelledby="setup-title">
       <h2 id="setup-title" tabindex="-1">게임 설정</h2>
@@ -96,7 +101,7 @@
       </div>
     </section>
     <section id="result" class="panel" aria-labelledby="result-title" hidden>
-      <h2 id="result-title" tabindex="-1">트럼프 카드 암기 결과</h2>
+      <h2 id="result-title" tabindex="-1">결과</h2>
       <p id="result-meta"></p>
       <div id="summary" class="stats"></div>
       <p id="comparison"></p>

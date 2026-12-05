@@ -4,22 +4,30 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>학습 도구 · 두뇌 놀이터</title>
+  <link rel="stylesheet" href="assets/css/fonts.css">
   <link rel="stylesheet" href="assets/css/common.css">
   <style>
     main { padding-block: 1.25rem; min-block-size: 55vh; overflow-wrap: anywhere; }
     h1, h2 { line-height: 1.25; }
     input, textarea, select { max-width: 100%; min-height: 48px; font: inherit; }
-    input:not([type=radio]), textarea { border: 1px solid var(--teal); border-radius: .5rem; padding: .55rem; background: white; }
+    input:not([type=radio]), textarea { border: 1px solid var(--accent); border-radius: .5rem; padding: .55rem; background: white; }
     textarea { width: 100%; }
     .actions, .toolbar { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .75rem; }
-    .panel { background: var(--sand); border-radius: .75rem; padding: 1rem; margin-block: 1rem; }
+    .panel { background: var(--surface); border-radius: .75rem; padding: 1rem; margin-block: 1rem; }
+    #tools { display: grid; }
+    .tool-row { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); gap: .15rem .9rem; padding: .9rem 0; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }
+    .tool-row:last-child { border-bottom: none; }
+    @media (hover: hover) { .tool-row:hover h2 { text-decoration: underline; text-underline-offset: .2em; } }
+    .tool-row .num { grid-row: 1 / 4; display: grid; place-items: center; width: 2.5rem; aspect-ratio: 1; border-radius: 50%; background: var(--ride); font-weight: 700; }
+    .tool-row:nth-child(1) { --ride: var(--sky); }
+    .tool-row:nth-child(2) { --ride: var(--lime); }
+    .tool-row:nth-child(3) { --ride: var(--tangerine); }
+    .tool-row h2 { margin: 0; font-family: inherit; font-weight: 700; font-size: 1.1rem; }
+    .tool-row p { margin: 0; color: var(--muted); font-size: .9rem; }
     .stack { display: grid; gap: .5rem; }
     .stack button { text-align: start; justify-content: start; }
     .trend { list-style: none; padding: 0; display: grid; gap: .5rem; }
-    .trend li { border-inline-start: 4px solid var(--teal); padding-inline-start: .5rem; }
-    .tool-row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
-    .tool-row h2, .tool-row p { margin-block: .25rem; }
-    .tool-row a { flex: none; }
+    .trend li { padding-block: .4rem; border-bottom: 1px solid var(--line); }
   </style>
 </head>
 <body>
@@ -54,9 +62,13 @@
       BP.games.speedreading
     ];
     for (const tool of tools) {
-      const row = document.createElement('article');
-      row.className = 'panel tool-row';
-      const info = document.createElement('div');
+      const row = document.createElement('a');
+      row.className = 'tool-row';
+      row.href = tool.file.startsWith('tools/') ? tool.file : BP.gamePath(tool.id);
+      const num = document.createElement('span');
+      num.className = 'num';
+      num.setAttribute('aria-hidden', 'true');
+      num.textContent = tools.indexOf(tool) + 1;
       const title = document.createElement('h2');
       title.textContent = tool.name;
       const description = document.createElement('p');
@@ -64,13 +76,7 @@
       const recent = document.createElement('p');
       const last = tool.id && BP.recent(tool.id, undefined, 1)[0];
       recent.textContent = last ? '최근 기록 ' + last.score + '자/분' : tool.id ? '아직 기록이 없어요.' : '매핑과 사전을 보관해요.';
-      const link = document.createElement('a');
-      link.className = 'button primary';
-      link.href = tool.file.startsWith('tools/') ? tool.file : BP.gamePath(tool.id);
-      link.textContent = '열기';
-      link.setAttribute('aria-label', tool.name + ' 열기');
-      info.append(title, description, recent);
-      row.append(info, link);
+      row.append(num, title, description, recent);
       $('tools').append(row);
     }
   </script>

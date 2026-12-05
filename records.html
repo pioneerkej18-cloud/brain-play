@@ -4,30 +4,31 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>내 기록 | 두뇌 놀이터</title>
+  <link rel="stylesheet" href="assets/css/fonts.css">
   <link rel="stylesheet" href="assets/css/common.css">
   <style>
     main { padding-block: 1rem 1.75rem; }
     h1, h2, h3, p { margin-block: 0 .65rem; }
     h1 { font-size: clamp(1.75rem, 6vw, 2.5rem); }
-    .panel { padding: clamp(10px, 3vw, 24px); background: var(--sand); border-radius: .85rem; }
+    .panel { padding-block: 1.25rem; border-top: 1px solid var(--line); }
     .toolbar { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1rem; }
     .toolbar > * { flex: 1; min-width: 120px; }
     .game-tabs { display: flex; gap: .35rem; flex-wrap: wrap; margin-bottom: 1rem; }
     .game-tabs button { padding: .35rem .7rem; font-size: .9rem; }
-    .game-tabs button.active { background: var(--teal); color: white; }
+    .game-tabs button.active { background: var(--accent); color: white; }
     table { width: 100%; border-collapse: collapse; font-size: .95rem; }
-    th, td { padding: .4rem .5rem; text-align: center; border-bottom: 1px solid var(--sand); }
-    th { background: var(--cream); font-weight: 600; }
+    th, td { padding: .4rem .5rem; text-align: center; border-bottom: 1px solid var(--line); }
+    th { font-weight: 600; }
     td { font-variant-numeric: tabular-nums; }
     .empty { text-align: center; padding: 1.5rem; color: var(--ink); opacity: .6; }
     .chart { display: grid; gap: .5rem; margin-top: 1rem; }
     .chart-bar { display: grid; grid-template-columns: 3.5rem 1fr; gap: .5rem; align-items: center; }
     .chart-bar label { font-size: .85rem; }
-    .chart-bar .track { height: .7rem; background: var(--cream); border-radius: .35rem; overflow: hidden; }
-    .chart-bar .bar { display: block; height: 100%; background: var(--teal); border-radius: .35rem; }
+    .chart-bar .track { height: .7rem; background: var(--surface); border-radius: .35rem; overflow: hidden; }
+    .chart-bar .bar { display: block; height: 100%; background: var(--accent); border-radius: .35rem; }
     .file-area { display: grid; gap: .5rem; margin-top: 1rem; }
-    textarea { width: 100%; min-height: 120px; font-family: inherit; font-size: .9rem; padding: .5rem; border: 1px solid var(--teal); border-radius: .55rem; background: var(--cream); color: var(--ink); }
-    .danger { background: var(--cream); color: #B91C1C; border-color: #B91C1C; }
+    textarea { width: 100%; min-height: 120px; font-family: inherit; font-size: .9rem; padding: .5rem; border: 1px solid var(--accent); border-radius: .55rem; background: var(--bg); color: var(--ink); }
+    .danger { background: var(--bg); color: #B91C1C; border-color: #B91C1C; }
     .danger:hover { background: #B91C1C; color: white; }
     @media (max-width: 600px) {
       table { table-layout: fixed; overflow-wrap: anywhere; }
@@ -345,7 +346,7 @@
           importResult.textContent = count + '건을 새로 추가했어요.' +
             (Object.hasOwn(JSON.parse(importText.value), 'mnemonic') ? ' 변환기 설정을 복원했어요.' : '');
           showMemoryNotice();
-          importResult.style.color = 'var(--teal)';
+          importResult.style.color = 'var(--accent)';
           render();
         } catch (e) {
           importResult.textContent = '가져오기 실패: ' + e.message;

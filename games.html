@@ -4,28 +4,26 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>게임 목록 | 두뇌 놀이터</title>
+  <link rel="stylesheet" href="assets/css/fonts.css">
   <link rel="stylesheet" href="assets/css/common.css">
   <style>
     main { padding-block: 1rem 1.75rem; }
     h1, h2, p { margin-block: 0 .65rem; }
     h1 { font-size: clamp(1.75rem, 6vw, 2.5rem); }
-    .panel { padding: clamp(10px, 3vw, 24px); background: var(--sand); border-radius: .85rem; }
-    .row { display: grid; grid-template-columns: 2.5rem 1fr auto auto; gap: 1rem; align-items: center; padding: .75rem 0; border-bottom: 1px solid var(--sand); }
+    .row { border-bottom: 1px solid var(--line); }
     .row:last-child { border-bottom: none; }
-    .row .num { font-weight: bold; color: var(--teal); text-align: center; }
-    .row .info { min-width: 0; }
-    .row .name { font-weight: 600; }
-    .row .desc { margin-top: .2rem; font-size: .9rem; color: var(--ink); opacity: .7; }
-    .row .best { text-align: right; font-variant-numeric: tabular-nums; color: var(--teal); white-space: nowrap; }
-    .row .best.empty { color: var(--ink); opacity: .5; }
-    .row .action a { width: 100%; }
-    @media (max-width: 520px) {
-      .row { grid-template-columns: 2rem 1fr; grid-template-rows: auto auto auto; gap: .3rem .75rem; }
-      .row .num { grid-row: 1 / 4; align-self: start; }
-      .row .info { grid-column: 2; }
-      .row .best { grid-column: 2; text-align: left; }
-      .row .action { grid-column: 2; }
-    }
+    /* the whole row boards the ride: disc, name, best on one line, description under */
+    .ride { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) auto; gap: .15rem .9rem; align-items: center; padding: .9rem 0; color: inherit; text-decoration: none; }
+    @media (hover: hover) { .ride:hover .name { text-decoration: underline; text-underline-offset: .2em; } }
+    .num { grid-row: 1 / 3; align-self: start; display: grid; place-items: center; width: 2.5rem; aspect-ratio: 1; border-radius: 50%; background: var(--ride); font-weight: 700; font-variant-numeric: tabular-nums; }
+    .row:nth-child(4n+1) { --ride: var(--tangerine); }
+    .row:nth-child(4n+2) { --ride: var(--sky); }
+    .row:nth-child(4n+3) { --ride: var(--lime); }
+    .row:nth-child(4n) { --ride: var(--pink-soft); }
+    .name { font-weight: 700; font-size: 1.05rem; }
+    .best { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .best.empty { font-weight: 400; color: var(--muted); }
+    .desc { grid-column: 2 / 4; font-size: .9rem; color: var(--muted); }
   </style>
 </head>
 <body>
@@ -42,15 +40,13 @@
   </header>
   <main class="shell">
     <h1>게임 목록</h1>
-    <p>여덟 가지 놀이 중 하나를 골라 시작하세요. 각 게임은 난이도를 조절할 수 있어요.</p>
+    <p>19가지 놀이 중 하나를 골라 시작하세요. 각 게임은 난이도를 조절할 수 있어요.</p>
 
-    <section class="panel" aria-label="게임 표">
+    <section aria-label="게임 표">
       <div id="game-rows" role="list"></div>
     </section>
 
-    <section class="panel" style="margin-top:1rem;text-align:center;">
-      <a class="touch-link" href="about.html">이용 안내 · 면책 · 개인정보</a>
-    </section>
+    <p><a class="touch-link" href="about.html">이용 안내 · 면책 · 개인정보</a></p>
   </main>
   <footer class="site-footer">
     <div class="shell">
@@ -81,17 +77,31 @@
         const row = document.createElement('div');
         row.className = 'row';
         row.setAttribute('role', 'listitem');
+        const link = document.createElement('a');
+        link.className = 'ride';
+        link.href = BP.gamePath(game.id);
 
-        const num = document.createElement('div');
+        const num = document.createElement('span');
         num.className = 'num';
         num.textContent = index + 1;
+        num.setAttribute('aria-hidden', 'true');
 
-        const info = document.createElement('div');
-        info.className = 'info';
-        const name = document.createElement('div');
+        const name = document.createElement('span');
         name.className = 'name';
         name.textContent = game.name;
-        const desc = document.createElement('div');
+
+        const bestSpan = document.createElement('span');
+        bestSpan.className = 'best';
+        if (best) {
+          const levelLabel = levelLabels[game.id][best.level] || '레벨 ' + best.level;
+          bestSpan.textContent = formatScore(game.id, best.score);
+          bestSpan.title = levelLabel;
+        } else {
+          bestSpan.classList.add('empty');
+          bestSpan.textContent = '기록 없음';
+        }
+
+        const desc = document.createElement('span');
         desc.className = 'desc';
         desc.textContent = game.desc;
         if (game.note) {
@@ -100,27 +110,9 @@
           note.textContent = game.note;
           desc.append(note);
         }
-        info.append(name, desc);
 
-        const bestDiv = document.createElement('div');
-        bestDiv.className = 'best';
-        if (best) {
-          const levelLabel = levelLabels[game.id][best.level] || '레벨 ' + best.level;
-          bestDiv.textContent = formatScore(game.id, best.score) + ' (' + levelLabel + ')';
-        } else {
-          bestDiv.classList.add('empty');
-          bestDiv.textContent = '기록 없음';
-        }
-
-        const action = document.createElement('div');
-        action.className = 'action';
-        const link = document.createElement('a');
-        link.className = 'button primary';
-        link.href = BP.gamePath(game.id);
-        link.textContent = '시작';
-        action.append(link);
-
-        row.append(num, info, bestDiv, action);
+        link.append(num, name, bestSpan, desc);
+        row.append(link);
         return row;
       }));
     });
