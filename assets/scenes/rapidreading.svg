@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100">
+<rect x="8" y="22" width="144" height="56" fill="none" stroke="#12343A" stroke-width="1.2"/>
+<text x="80" y="59" font-size="25" text-anchor="middle" fill="#12343A" font-family="sans-serif" font-weight="700">표 뒷면에</text>
+<circle cx="80" cy="10" r="3.5" fill="#F2A7AE" />
+<circle cx="80" cy="90" r="3.5" fill="#F2A7AE" />
+</svg>

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100">
+<rect x="8" y="5" width="28" height="28" fill="none" stroke="#12343A" stroke-width="1.2"/>
+<rect x="39" y="5" width="28" height="28" fill="none" stroke="#12343A" stroke-width="1.2"/>
+<rect x="70" y="5" width="28" height="28" fill="none" stroke="#12343A" stroke-width="1.2"/>
+<rect x="8" y="36" width="28" height="28" fill="none" stroke="#12343A" stroke-width="1.2"/>
+<rect x="39" y="36" width="28" height="28" fill="#F2A7AE" stroke="#12343A" stroke-width="1.2"/>
+<rect x="70" y="36" width="28" height="28" fill="none" stroke="#12343A" stroke-width="1.2"/>
+<rect x="8" y="67" width="28" height="28" fill="none" stroke="#12343A" stroke-width="1.2"/>
+<rect x="39" y="67" width="28" height="28" fill="none" stroke="#12343A" stroke-width="1.2"/>
+<rect x="70" y="67" width="28" height="28" fill="none" stroke="#12343A" stroke-width="1.2"/>
+<text x="130" y="66" font-size="46" text-anchor="middle" fill="#12343A" font-family="sans-serif" font-weight="700">가</text>
+</svg>

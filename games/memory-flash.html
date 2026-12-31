@@ -25,11 +25,11 @@
     .controls { display: grid; gap: .4rem; margin-block: .75rem; }
     .history { list-style: none; padding: 0; }
     .history li { display: grid; grid-template-columns: 2.25em 1fr auto; align-items: center; gap: .5rem; margin-block: .4rem; }
-    .track { background: var(--bg); border-radius: .3rem; }
-    .bar { display: block; height: .65rem; background: var(--accent); border-radius: inherit; }
+    .track { background: var(--bg); }
+    .bar { display: block; height: .65rem; background: var(--accent); }
     @media (max-width: 600px) { #result .actions { flex-direction: column; } }
-    #field { display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(4, 1fr); place-items: center; min-height: 220px; margin-block: .65rem; background: var(--bg); border-radius: .55rem; }
-    .shape { display: inline-block; width: 1.25rem; height: 1.25rem; flex: none; background: var(--accent); }
+    #field { display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(4, 1fr); place-items: center; min-height: 220px; margin-block: .65rem; background: var(--bg); }
+    .shape { display: inline-block; width: 1.25rem; height: 1.25rem; flex: none; background: #1C55C0; }
     .circle { border-radius: 50%; }
     .triangle { background: #B94A0C; clip-path: polygon(50% 0%, 100% 100%, 0% 100%); }
     .square { background: var(--ink); }
@@ -37,7 +37,7 @@
     .diamond { background: #487444; clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%); }
     .counter { display: grid; grid-template-columns: minmax(0, 1fr) 48px minmax(48px, 4rem) 48px; gap: .3rem; align-items: center; }
     .counter label { display: flex; align-items: center; gap: .4rem; }
-    .counter input { min-width: 0; width: 100%; min-height: 48px; border: 1px solid var(--accent); border-radius: .55rem; padding: 0; background: var(--bg); font: inherit; text-align: center; }
+    .counter input { min-width: 0; width: 100%; min-height: 48px; border: 1px solid var(--accent); padding: 0; background: var(--bg); font: inherit; text-align: center; }
     .counter button { padding: 0; font-size: 1.25rem; }
     #next-round { width: 100%; margin-bottom: .75rem; }
     #counts-form, #next-round { margin-block: .65rem; }
@@ -55,9 +55,9 @@
     </nav>
   </div></header>
   <main class="shell">
-    <header class="game-hero" style="--ride: var(--sky)">
+    <header class="game-hero">
       <a class="touch-link back" href="../games.html">← 게임 목록</a>
-      <div class="game-art" aria-hidden="true"><i></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i></i></div>
+      <img src="../assets/scenes/memoryflash.svg" alt="" width="136" height="85">
       <h1>메모리 플래시</h1>
     </header>
     <p id="memory" role="status" hidden>이 기록은 창을 닫으면 사라져요.</p>

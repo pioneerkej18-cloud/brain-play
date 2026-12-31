@@ -9,14 +9,9 @@
     main { padding-block: 1.25rem 2rem; }
     h1, h2, p { margin-block: 0 .65rem; }
     h1 { font-size: clamp(1.75rem, 6vw, 2.5rem); }
-    .intro { color: var(--muted); }
-    .group { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
-    .group:first-of-type { border-top: none; padding-top: 0; }
-    .group-head { display: flex; align-items: center; gap: .75rem; margin-bottom: .9rem; }
-    /* the type's colour as a small lit tile, the same colour its cards light up in */
-    .group-head::before { content: ""; width: 1rem; height: 1rem; border-radius: .25rem; background: var(--ride); }
-    .group-head h2 { margin: 0; font-size: 1.25rem; }
-    .group-head p { margin: 0; color: var(--muted); font-size: .9rem; }
+    .group { margin-top: 2rem; }
+    .group h2 { margin: 0; font-size: 1.35rem; }
+    .group p { margin: 0 0 .5rem; color: var(--muted); }
   </style>
 </head>
 <body>
@@ -32,8 +27,8 @@
     </div>
   </header>
   <main class="shell wide">
-    <h1>게임 목록</h1>
-    <p class="intro">19가지 놀이 중 하나를 골라 시작하세요. 각 게임은 난이도를 조절할 수 있어요.</p>
+    <h1>게임 19가지</h1>
+    <p id="played"></p>
     <div id="groups"></div>
     <p><a class="touch-link" href="about.html">이용 안내 · 면책 · 개인정보</a></p>
   </main>
@@ -49,42 +44,23 @@
     document.addEventListener('DOMContentLoaded', () => {
       'use strict';
 
-      const GAMES = BP.games;
-
-      const levelLabels = BP.levelLabels;
-
-      function formatScore(game, score) {
-        if (game === 'schulte' || game === 'schultesplit') return (score / 1000).toFixed(2) + '초';
-        if (game === 'nback') return score.toFixed(1) + '%';
-        if (game === 'stroop') return score.toFixed(1) + '점';
-        return score + (game === 'chunking' ? '자' : '점');
-      }
-
-      const games = Object.values(GAMES).filter(game => !game.section);
+      const games = Object.values(BP.games).filter(game => !game.section);
       document.getElementById('groups').replaceChildren(...BP.categories.map(category => {
         const section = document.createElement('section');
-        section.className = 'group cat-' + category.id;
+        section.className = 'group';
         section.setAttribute('aria-labelledby', 'group-' + category.id);
-        const head = document.createElement('div');
-        head.className = 'group-head';
         const title = document.createElement('h2');
         title.id = 'group-' + category.id;
         title.textContent = category.name;
         const desc = document.createElement('p');
         desc.textContent = category.desc;
-        const text = document.createElement('div');
-        text.append(title, desc);
-        head.append(text);
-        const grid = document.createElement('div');
-        grid.className = 'card-grid';
-        grid.append(...games.filter(game => game.cat === category.id).map(game => {
-          const best = BP.best(game.id);
-          const label = best && '최고 ' + formatScore(game.id, best.score) + ' · ' + (levelLabels[game.id][best.level] || '레벨 ' + best.level);
-          return gameCard(game, label);
-        }));
-        section.append(head, grid);
+        const rows = document.createElement('div');
+        rows.className = 'game-rows';
+        rows.append(...games.filter(game => game.cat === category.id).map(gameRow));
+        section.append(title, desc, rows);
         return section;
       }));
+      document.getElementById('played').textContent = '해 본 게임 ' + games.filter(game => BP.best(game.id)).length + ' / ' + games.length;
     });
   </script>
 </body>

@@ -18,6 +18,51 @@
         ],
         "createdAt": "2026-12-31T03:08:14.342Z",
         "reason": "Claude: the 10-point polygon is a geometric five-pointed star used as a game stimulus, not an organic contour"
+      },
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-31T03:55:47.137Z",
+        "reason": "Claude: today-art gets its src from the page script on load; seen rendering at 375 and 1280"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "tools/mnemonic.html"
+        ],
+        "createdAt": "2026-12-31T03:55:47.410Z",
+        "reason": "Claude: .panel is an open section with a top rule, not a box; it has 16-20px padding below the rule"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "records.html"
+        ],
+        "createdAt": "2026-12-31T03:55:47.683Z",
+        "reason": "Claude: .panel is an open section with a top rule, not a box; it has 16-20px padding below the rule"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "about.html"
+        ],
+        "createdAt": "2026-12-31T03:55:47.966Z",
+        "reason": "Claude: .panel is an open section with a top rule, not a box; it has 16-20px padding below the rule"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "tools/mnemonic.html"
+        ],
+        "createdAt": "2026-12-31T03:55:55.849Z",
+        "reason": "Claude: the pressed tab keeps white on #0A5C63 while hovered, measured in the browser; the detector ignores :where specificity"
       }
     ]
   }

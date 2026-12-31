@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100">
+<rect x="8" y="10" width="70" height="37" fill="none" stroke="#12343A" stroke-width="1.2"/>
+<text x="43" y="36" font-size="20" text-anchor="middle" fill="#12343A" font-family="sans-serif" font-weight="700">우산</text>
+<rect x="82" y="10" width="70" height="37" fill="none" stroke="#12343A" stroke-width="1.2"/>
+<text x="117" y="36" font-size="20" text-anchor="middle" fill="#12343A" font-family="sans-serif" font-weight="700">기차</text>
+<rect x="8" y="53" width="70" height="37" fill="#F2A7AE" stroke="#12343A" stroke-width="1.2"/>
+<text x="43" y="79" font-size="20" text-anchor="middle" fill="#12343A" font-family="sans-serif" font-weight="700">사과</text>
+<rect x="82" y="53" width="70" height="37" fill="none" stroke="#12343A" stroke-width="1.2"/>
+<text x="117" y="79" font-size="20" text-anchor="middle" fill="#12343A" font-family="sans-serif" font-weight="700">연필</text>
+</svg>

@@ -1,64 +1,59 @@
 ---
 name: 두뇌 놀이터
-description: Small brain-training games, shown as dark game cards on a light grey ground, grouped by game type.
+description: Small brain-training games laid out like a Korean workbook (학습지), with the owner's records written in red pen.
 colors:
-  bg: "#F4F5F9"
+  bg: "#E6F3F1"
   surface: "#FFFFFF"
-  line: "#E3E5EE"
-  ink: "#161A2E"
-  muted: "#5A5F78"
-  accent: "#3B5BDB"
-  accent-hover: "#2F4AC0"
-  card: "#151A30"
-  sky: "#38B6FF"
-  violet: "#A28BFF"
-  tangerine: "#FF8A3D"
-  lime: "#8FD14F"
+  line: "#0A5C63"
+  ink: "#12343A"
+  muted: "#45646A"
+  accent: "#0A5C63"
+  accent-hover: "#07444A"
+  pen: "#D3202F"
 typography:
-  family: "Pretendard, Apple SD Gothic Neo, Noto Sans KR, Malgun Gothic, sans-serif"
+  family: "Gothic A1, Apple SD Gothic Neo, Noto Sans KR, Malgun Gothic, sans-serif"
   headings: { fontWeight: 800, letterSpacing: "-0.02em", lineHeight: 1.25 }
+  score: { fontFamily: "Score Pen", fontWeight: 400 }
 rounded:
-  control: "0.75rem"
-  card: "1rem"
-  feature: "1.25rem"
-  pill: "99px"
+  control: "0"
 ---
 
 # Design System: 두뇌 놀이터
 
 ## Overview
 
-Light grey page, white header with a pill-shaped nav, and the games themselves as **dark cards** (`--card`). Each card shows its game's own 5x5 tile picture: the lit tiles are in its game type's colour. The look is close in spirit to brain-training academy sites, but every piece here is our own: name, colours, tile art, copy and code. No mascot, no logo art, no borrowed images.
+A workbook page: white paper, one teal printing ink, and a teacher's red pen. Everything printed is teal or ink; everything the owner has earned is red. Chosen by the owner from three mock-ups on 2026-12-31, replacing the dark game cards.
 
-Phone-first. 48px minimum touch targets, a fixed white bottom tab bar under 600px, and no motion beyond a 2px card lift on hover and button press feedback (both off under reduced motion). There is one sans family and no display font.
+Phone-first. 48px minimum touch targets, a fixed teal bottom tab bar under 600px, no motion beyond button press feedback (off under reduced motion). Square corners everywhere.
 
 ## Colors
 
-- **Ground:** `--bg` page, `--surface` white for header, panels and forms, `--line` hairlines.
-- **Text:** `--ink`, `--muted`.
-- **Accent:** `--accent` blue for primary buttons, links, the current tab on phones and the focus ring.
-- **Card:** `--card` near-black navy for game cards, the home feature card and the game-page title band.
-- **Game types** (set as `--ride` by `.cat-*` classes): 속도·시야 `--sky`, 기억 `--violet`, 주의·집중 `--tangerine`, 계산 `--lime`. Use these colours only on dark surfaces (lit tiles, the card's "시작하기 →") or as small solid marks; never as text on white.
+- **Paper:** `--surface` page; `--bg` pale teal for today's game, tracks, fields and play tiles.
+- **Print:** `--accent` teal for the header, primary buttons, links and focus ring; `--line` rules, 3px to open a section and 1px between rows; `--ink` and `--muted` text.
+- **Red pen:** `--pen` only for the owner's scores, the 신기록 badge and marking a wrong answer (`--hot` is the same colour). Never for decoration or plain text.
+- Colours inside a game's stimulus (stroop words, item-search shapes, memory-flash shapes) belong to that game and must stay easy to tell apart.
+
+## Type
+
+Gothic A1 (500 and 800) and a renamed subset of Nanum Pen Script, both SIL OFL and self-hosted in `assets/fonts` with their licences. There are two Gothic A1 weights, so 600 looks regular: use 700 or more for emphasis. `Score Pen` holds only digits, `. % / -` and the units 점 초 자 분 칸 리; a new unit needs a new subset.
 
 ## Data
 
-`BP.categories` (storage.js) lists the four types; each game in `BP.games` has `cat` and `art` (indices of lit tiles, 0–24). Every game must have a `cat`; this is checked with a `console.assert`.
+`BP.categories` (storage.js) lists the four types; each game in `BP.games` has a `cat`, checked with a `console.assert`. `BP.formatScore(game, score)` is the one place that decides a score's unit. Every game has a drawing at `assets/scenes/<id>.svg` showing a moment of the real game, on a 160x100 canvas in ink, pink `#F2A7AE` and mint `#8CCFC9`.
 
 ## Components
 
-- **Game card** (`gameCard(game, record)` in `assets/js/cards.js`, `.game-card`): dark card holding the tile art, the name, the record (or "기록 없음") and "시작하기 →" in the type's colour. The whole card is one link.
-- **Card grid** (`.card-grid`): `auto-fill`, 11rem minimum columns; two columns on phones. On home the recommended row uses 3 columns on desktop and scrolls sideways on phones.
-- **Feature card** (home `#today`): a large dark card with today's game, copy on the left and the big tile art on the right; the primary start button.
-- **Game hero** (`.game-hero`): a dark band at the top of every game page: "← 게임 목록" and the title on the left, the tile art on the right. It stays low so the start button fits the first phone screen, and drops the art once a round starts.
-- **Panel** (`.panel` in common.css): white, 1rem radius, 16–24px padding; `#play` keeps 10px on phones so boards fit 48px cells. Countdown numbers (`#count`) are centred, 4rem.
-- **Group head** (games list): a small solid tile in the type colour, the type name and a one-line description.
-- **Nav**: white pill track; the current page is a white pill with a soft shadow. On phones it becomes the bottom tab bar, with the current page in accent blue.
-- **Buttons**: white with a hairline border; `.primary` is solid accent. The setup start button is 56px tall.
+- **Score mark** (`scoreMark(game, best)` in `assets/js/cards.js`, `.score-mark`): the best score in red pen inside a hand-drawn ring (`assets/scenes/ring.svg`), or "첫 도전" in teal without a ring.
+- **Game row** (`gameRow(game)`, `.game-row` in `.game-rows`): drawing, name, score mark; the whole row is one link. One column on phones, two from 760px.
+- **Today** (home): pale teal sheet with today's game, its score mark, drawing and the 56px start button.
+- **Game hero** (`.game-hero`): back link and title left, drawing right, 3px rule below. Once a round starts it shrinks to a small title.
+- **Panel** (`.panel`): vertical padding only; no box. Countdown numbers (`#count`) are centred, 4rem.
+- **Result:** the first figure in `#result .stats` (the score, or accuracy in flanker and stroop) is in red pen.
+- **Nav:** the current page is a white tab cut out of the teal bar.
 
 ## Do / Don't
 
-- Do give every new game a `cat` and its own `art` pattern.
+- Do give every new game a `cat` and its own scene drawing.
 - Do keep records tabular (`font-variant-numeric: tabular-nums`).
-- Don't copy any reference site's name, logo, mascot, illustrations, text or code.
-- Don't put type colours on white as text; don't add gradients.
-- Don't nest cards inside cards.
+- Don't add rounded cards, shadows or gradients.
+- Don't copy any workbook brand's name, logo, characters, text or code.

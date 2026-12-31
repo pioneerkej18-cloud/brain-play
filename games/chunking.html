@@ -22,8 +22,8 @@
     #activity { margin-block: .75rem; overflow-wrap: anywhere; }
     #activity > * + * { margin-top: .5rem; }
     #review { overflow-wrap: anywhere; }
-    .correct { color: #0f665e; }
-    .incorrect { color: #99400c; }
+    .correct { color: var(--accent); }
+    .incorrect { color: var(--pen); }
     .review-table { width: 100%; table-layout: fixed; border-collapse: collapse; }
     .review-table th, .review-table td { text-align: left; padding: .25rem; border-bottom: 1px solid var(--bg); overflow-wrap: anywhere; }
     .review-table th:last-child { width: 2rem; }
@@ -33,7 +33,7 @@
     .sequence span { display: flex; gap: .25rem; align-items: center; min-height: 48px; }
     .sequence button { min-width: 48px; padding: 0; }
     .sequence button[aria-pressed="true"] { background: var(--accent); color: white; }
-    .groups span { max-width: 100%; background: var(--bg); padding: .3rem .5rem; border-radius: .25rem; font-size: 1.25rem; }
+    .groups span { max-width: 100%; background: var(--bg); padding: .3rem .5rem; font-size: 1.25rem; }
   </style>
 </head>
 <body>
@@ -47,9 +47,9 @@
     </nav>
   </div></header>
   <main class="shell">
-    <header class="game-hero" style="--ride: var(--violet)">
+    <header class="game-hero">
       <a class="touch-link back" href="../games.html">← 게임 목록</a>
-      <div class="game-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i class="on"></i><i></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <img src="../assets/scenes/chunking.svg" alt="" width="136" height="85">
       <h1>청킹 연습</h1>
     </header>
     <p id="memory" role="status" hidden>이 기록은 창을 닫으면 사라져요.</p>

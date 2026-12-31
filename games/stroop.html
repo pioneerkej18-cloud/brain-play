@@ -25,14 +25,14 @@
     .controls { display: grid; gap: .4rem; margin-block: .75rem; }
     .history { list-style: none; padding: 0; }
     .history li { display: grid; grid-template-columns: 2.25em 1fr auto; align-items: center; gap: .5rem; margin-block: .4rem; }
-    .track { background: var(--bg); border-radius: .3rem; }
-    .bar { display: block; height: .65rem; background: var(--accent); border-radius: inherit; }
+    .track { background: var(--bg); }
+    .bar { display: block; height: .65rem; background: var(--accent); }
     summary { display: flex; align-items: center; min-height: 48px; cursor: pointer; touch-action: manipulation; }
     @media (max-width: 600px) { #result .actions { flex-direction: column; } }
     .controls { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .controls button { padding-inline: .3rem; gap: .3rem; }
     .swatch { width: .9rem; height: .9rem; border: 1px solid var(--ink); border-radius: 50%; flex: none; }
-    .stimulus { background: var(--bg); border-radius: .5rem; padding: .7rem; }
+    .stimulus { background: var(--bg); padding: .7rem; }
     #rule { font-weight: bold; }
     #feedback { min-height: 1.55em; }
   </style>
@@ -48,9 +48,9 @@
     </nav>
   </div></header>
   <main class="shell">
-    <header class="game-hero" style="--ride: var(--tangerine)">
+    <header class="game-hero">
       <a class="touch-link back" href="../games.html">← 게임 목록</a>
-      <div class="game-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <img src="../assets/scenes/stroop.svg" alt="" width="136" height="85">
       <h1>스트룹 테스트</h1>
     </header>
     <p id="memory" role="status" hidden>이 기록은 창을 닫으면 사라져요.</p>

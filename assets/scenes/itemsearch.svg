@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100">
+<circle cx="22" cy="28" r="16" fill="none" stroke="#12343A" stroke-width="1.2"/>
+<path d="M14 28H30" stroke="#12343A" stroke-width="4"/>
+<circle cx="60" cy="28" r="16" fill="none" stroke="#12343A" stroke-width="1.2"/>
+<path d="M52 28H68" stroke="#12343A" stroke-width="4"/>
+<circle cx="98" cy="28" r="16" fill="none" stroke="#12343A" stroke-width="1.2"/>
+<path d="M90 28H106" stroke="#12343A" stroke-width="4"/>
+<circle cx="136" cy="28" r="16" fill="none" stroke="#12343A" stroke-width="1.2"/>
+<path d="M128 28H144" stroke="#12343A" stroke-width="4"/>
+<circle cx="22" cy="72" r="16" fill="none" stroke="#12343A" stroke-width="1.2"/>
+<path d="M14 72H30" stroke="#12343A" stroke-width="4"/>
+<circle cx="60" cy="72" r="16" fill="none" stroke="#12343A" stroke-width="1.2"/>
+<path d="M52 72H68" stroke="#12343A" stroke-width="4"/>
+<circle cx="98" cy="72" r="16" fill="#F2A7AE" stroke="#12343A" stroke-width="1.2"/>
+<path d="M90 72H106M98 64V80" stroke="#12343A" stroke-width="4"/>
+<circle cx="136" cy="72" r="16" fill="none" stroke="#12343A" stroke-width="1.2"/>
+<path d="M128 72H144" stroke="#12343A" stroke-width="4"/>
+</svg>

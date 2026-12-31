@@ -22,8 +22,8 @@
     #activity { margin-block: .75rem; overflow-wrap: anywhere; }
     #activity > * + * { margin-top: .5rem; }
     #review { overflow-wrap: anywhere; }
-    .correct { color: #0f665e; }
-    .incorrect { color: #99400c; }
+    .correct { color: var(--accent); }
+    .incorrect { color: var(--pen); }
     .review-table { width: 100%; table-layout: fixed; border-collapse: collapse; }
     .review-table th, .review-table td { text-align: left; padding: .25rem; border-bottom: 1px solid var(--bg); overflow-wrap: anywhere; }
     .review-table th:last-child { width: 2rem; }
@@ -47,9 +47,9 @@
     </nav>
   </div></header>
   <main class="shell">
-    <header class="game-hero" style="--ride: var(--violet)">
+    <header class="game-hero">
       <a class="touch-link back" href="../games.html">← 게임 목록</a>
-      <div class="game-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i><i></i></div>
+      <img src="../assets/scenes/digitreorder.svg" alt="" width="136" height="85">
       <h1>숫자 재배열</h1>
     </header>
     <p id="memory" role="status" hidden>이 기록은 창을 닫으면 사라져요.</p>

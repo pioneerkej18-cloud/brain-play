@@ -25,8 +25,8 @@
     .controls { display: grid; gap: .4rem; margin-block: .75rem; }
     .history { list-style: none; padding: 0; }
     .history li { display: grid; grid-template-columns: 2.25em 1fr auto; align-items: center; gap: .5rem; margin-block: .4rem; }
-    .track { background: var(--bg); border-radius: .3rem; }
-    .bar { display: block; height: .65rem; background: var(--accent); border-radius: inherit; }
+    .track { background: var(--bg); }
+    .bar { display: block; height: .65rem; background: var(--accent); }
     @media (max-width: 600px) { #result .actions { flex-direction: column; } }
     #keypad { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .digit-line { display: flex; flex-wrap: wrap; justify-content: center; gap: .12em .45em; margin-block: .65rem; font: bold clamp(1.1rem, 5.5vw, 2rem)/1.6 monospace; text-align: center; }
@@ -50,9 +50,9 @@
     </nav>
   </div></header>
   <main class="shell">
-    <header class="game-hero" style="--ride: var(--violet)">
+    <header class="game-hero">
       <a class="touch-link back" href="../games.html">← 게임 목록</a>
-      <div class="game-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div>
+      <img src="../assets/scenes/randomdigits.svg" alt="" width="136" height="85">
       <h1>무작위 숫자</h1>
     </header>
     <p id="memory" role="status" hidden>이 기록은 창을 닫으면 사라져요.</p>

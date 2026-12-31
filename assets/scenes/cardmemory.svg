@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100">
+<rect x="14" y="14" width="40" height="66" fill="none" stroke="#12343A" stroke-width="1.2"/>
+<text x="26" y="34" font-size="18" text-anchor="middle" fill="#D3202F" font-family="sans-serif" font-weight="700">7</text>
+<path transform="translate(14 10)" d="M20 60C4 48 8 34 20 42C32 34 36 48 20 60Z" fill="#D3202F"/>
+<rect x="60" y="14" width="40" height="66" fill="none" stroke="#12343A" stroke-width="1.2"/>
+<text x="72" y="34" font-size="18" text-anchor="middle" fill="#12343A" font-family="sans-serif" font-weight="700">K</text>
+<path transform="translate(60 10)" d="M20 36C36 50 30 60 22 55L24 63H16L18 55C10 60 4 50 20 36Z" fill="#12343A"/>
+<rect x="106" y="14" width="40" height="66" fill="none" stroke="#12343A" stroke-width="1.2"/>
+<text x="118" y="34" font-size="18" text-anchor="middle" fill="#D3202F" font-family="sans-serif" font-weight="700">3</text>
+<path transform="translate(106 10)" d="M20 36L31 50L20 64L9 50Z" fill="#D3202F"/>
+</svg>

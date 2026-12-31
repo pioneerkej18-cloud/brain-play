@@ -9,7 +9,7 @@
     main { padding-block: 1rem 1.75rem; }
     h1, h2, h3, p { margin-block: 0 .65rem; }
     h1 { font-size: clamp(1.75rem, 6vw, 2.5rem); }
-    .panel { padding-block: 1.25rem; border-top: 1px solid var(--line); }
+    .panel { padding-block: 1.25rem; border-top: 3px solid var(--line); }
     .toolbar { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1rem; }
     .toolbar > * { flex: 1; min-width: 120px; }
     .game-tabs { display: flex; gap: .35rem; flex-wrap: wrap; margin-bottom: 1rem; }
@@ -17,16 +17,17 @@
     .game-tabs button.active { background: var(--accent); color: white; }
     table { width: 100%; border-collapse: collapse; font-size: .95rem; }
     th, td { padding: .4rem .5rem; text-align: center; border-bottom: 1px solid var(--line); }
-    th { font-weight: 600; }
+    th { font-weight: 700; }
+    td:nth-child(3) { color: var(--pen); font-weight: 700; }
     td { font-variant-numeric: tabular-nums; }
     .empty { text-align: center; padding: 1.5rem; color: var(--ink); opacity: .6; }
     .chart { display: grid; gap: .5rem; margin-top: 1rem; }
     .chart-bar { display: grid; grid-template-columns: 3.5rem 1fr; gap: .5rem; align-items: center; }
     .chart-bar label { font-size: .85rem; }
-    .chart-bar .track { height: .7rem; background: var(--surface); border-radius: .35rem; overflow: hidden; }
-    .chart-bar .bar { display: block; height: 100%; background: var(--accent); border-radius: .35rem; }
+    .chart-bar .track { height: .7rem; background: var(--bg); overflow: hidden; }
+    .chart-bar .bar { display: block; height: 100%; background: var(--accent); }
     .file-area { display: grid; gap: .5rem; margin-top: 1rem; }
-    textarea { width: 100%; min-height: 120px; font-family: inherit; font-size: .9rem; padding: .5rem; border: 1px solid var(--accent); border-radius: .55rem; background: var(--bg); color: var(--ink); }
+    textarea { width: 100%; min-height: 120px; font-family: inherit; font-size: .9rem; padding: .5rem; border: 1px solid var(--accent); background: var(--bg); color: var(--ink); }
     .danger { background: var(--bg); color: #B91C1C; border-color: #B91C1C; }
     .danger:hover { background: #B91C1C; color: white; }
     @media (max-width: 600px) {
@@ -128,16 +129,6 @@
       const GAMES = BP.games;
 
       const levelLabels = BP.levelLabels;
-
-      function formatScore(game, score) {
-        if (game === "readingdiag" || game === "speedreading") return score + "자/분";
-        if (game === 'schulte' || game === 'schultesplit') return (score / 1000).toFixed(2) + '초';
-        if (game === 'nback') return score.toFixed(1) + '%';
-        if (game === 'stroop' || game === 'flanker') return score.toFixed(1) + '점';
-        if (game === 'memorygrid') return score + '칸';
-        if (game === 'randomdigits') return score + '자리';
-        return score + (game === 'chunking' ? '자' : '점');
-      }
 
       function formatMetrics(game, metrics) {
         const number = value => Number.isFinite(value) ? value : '—';
@@ -278,7 +269,7 @@
           const metrics = document.createElement('td');
           date.textContent = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(entry.playedAt));
           lvl.textContent = levelLabels[currentGame][entry.level] || '레벨 ' + entry.level;
-          score.textContent = formatScore(currentGame, entry.score);
+          score.textContent = BP.formatScore(currentGame, entry.score);
           metrics.textContent = formatMetrics(currentGame, entry.metrics);
           tr.append(date, lvl, score, metrics);
           return tr;

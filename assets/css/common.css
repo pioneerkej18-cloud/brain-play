@@ -1,21 +1,19 @@
+@font-face { font-family: "Gothic A1"; font-weight: 400 600; font-display: swap; src: url("../fonts/gothic-a1-500.woff2") format("woff2"); }
+@font-face { font-family: "Gothic A1"; font-weight: 700 900; font-display: swap; src: url("../fonts/gothic-a1-800.woff2") format("woff2"); }
+/* holds only digits, "." "%" "/" "-" and the units 점 초 자 분 칸 리: use it for scores, never for sentences */
+@font-face { font-family: "Score Pen"; font-display: swap; src: url("../fonts/score-pen.woff2") format("woff2"); }
 :root {
   color-scheme: light;
-  --bg: #F4F5F9;
+  --bg: #E6F3F1;
   --surface: #FFFFFF;
-  --line: #E3E5EE;
-  --ink: #161A2E;
-  --muted: #5A5F78;
-  --accent: #3B5BDB;
-  --card: #151A30;
-  /* one colour per game type; cards, bands and tiles take it as --ride */
-  --sky: #38B6FF;
-  --violet: #A28BFF;
-  --tangerine: #FF8A3D;
-  --lime: #8FD14F;
-  --pink-soft: #FFB3CD;
-  --hot: #E8590C;
-  font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
-  background: var(--bg);
+  --line: #0A5C63;
+  --ink: #12343A;
+  --muted: #45646A;
+  --accent: #0A5C63;
+  --pen: #D3202F;
+  --hot: var(--pen);
+  font-family: "Gothic A1", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  background: var(--surface);
   color: var(--ink);
 }
 *, *::before, *::after { box-sizing: border-box; }
@@ -41,10 +39,10 @@ details[open] > summary::before { content: "−"; }
 button, select, .button {
   padding: .5rem .9rem;
   border: 1px solid var(--line);
-  border-radius: .75rem;
+  border-radius: 0;
   background: var(--surface);
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 700;
   transition: background-color .15s, transform .1s;
 }
 button, select, .button { cursor: pointer; }
@@ -52,70 +50,57 @@ button:active:not(:disabled), .button:active { transform: scale(.98); }
 @media (hover: hover) {
   /* :where keeps this at element specificity so pages' pressed/selected states win */
   button:where(:hover:not(:disabled):not(.primary)), .button:where(:hover:not(.primary)) { background: var(--bg); }
-  .primary:hover:not(:disabled) { background: #2F4AC0; }
+  .primary:hover:not(:disabled) { background: #07444A; }
 }
 .button { text-decoration: none; }
 .primary { border-color: transparent; background: var(--accent); color: white; }
 :focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 55%, white); outline-offset: 2px; }
-.badge { display: inline-block; padding: .15rem .65rem; border-radius: 99px; background: color-mix(in srgb, var(--accent) 12%, white); color: var(--accent); font-weight: 700; }
+/* headings that scripts focus for screen readers are not controls */
+[tabindex="-1"]:focus-visible { outline: none; }
+.badge { display: inline-block; padding: .1rem .65rem; border: 2px solid var(--pen); color: var(--pen); font-weight: 700; }
 .shell { width: min(100% - 24px, 60rem); margin-inline: auto; }
 main.shell:not(.wide) { max-width: 40rem; }
-.site-header { border-bottom: 1px solid var(--line); background: var(--surface); }
-.site-header .shell { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-.site-header .shell > .touch-link { font-size: 1.2rem; font-weight: 800; letter-spacing: -.02em; color: var(--ink); text-decoration: none; }
-.site-nav { display: flex; gap: .25rem; padding: .25rem; border-radius: 99px; background: var(--bg); }
-.site-nav a { min-block-size: 40px; padding-inline: 1rem; border-radius: 99px; color: var(--muted); font-weight: 600; text-decoration: none; }
-.site-nav a[aria-current="page"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgb(22 26 46 / .12); }
+.site-header { background: var(--accent); color: white; }
+.site-header .shell { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 56px; }
+.site-header .shell > .touch-link { font-size: 1.2rem; font-weight: 800; color: white; text-decoration: none; }
+.site-header :focus-visible { outline-color: white; outline-offset: -4px; }
+.site-nav { display: flex; align-self: stretch; }
+.site-nav a { min-block-size: 56px; padding-inline: 1.25rem; color: white; font-weight: 700; text-decoration: none; }
+.site-nav a[aria-current="page"] { background: var(--surface); color: var(--accent); }
 .site-footer { padding-block: 1rem; border-top: 1px solid var(--line); font-size: .875rem; color: var(--muted); }
 @media (max-width: 600px) {
   body { padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
-  .site-nav {
-    position: fixed;
-    z-index: 2;
-    inset: auto 0 0;
-    justify-content: space-evenly;
-    gap: 0;
-    padding: 0 0 env(safe-area-inset-bottom);
-    border-top: 1px solid var(--line);
-    border-radius: 0;
-    background: var(--surface);
-  }
-  .site-nav a { flex: 1; min-block-size: 60px; border-radius: 0; }
-  .site-nav a[aria-current="page"] { box-shadow: none; color: var(--accent); }
+  .site-nav { position: fixed; z-index: 2; inset: auto 0 0; padding-bottom: env(safe-area-inset-bottom); border-top: 3px solid var(--accent); background: var(--accent); }
+  .site-nav a { flex: 1; min-block-size: 60px; padding-inline: 0; }
 }
-/* game artwork: a 5x5 tile motif with the lit cells in the game type's colour */
-.game-art { display: grid; grid-template-columns: repeat(5, var(--tile, 1.1rem)); gap: calc(var(--tile, 1.1rem) * .28); }
-.game-art i { aspect-ratio: 1; border-radius: 22%; background: rgb(255 255 255 / .1); }
-.game-art i.on { background: var(--ride); }
-/* like the home feature card: copy left, tile art right, so the start button stays on the first screen */
-.game-hero { --tile: .9rem; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 1rem; margin-block: 0 1rem; padding: .75rem 1.25rem 1.25rem; border-radius: 1rem; background: var(--card); color: white; }
-.game-hero .game-art { grid-area: 1 / 2 / 3 / 3; }
-.game-hero .back { justify-self: start; justify-content: start; color: white; opacity: .8; text-decoration: none; }
-.game-hero h1 { margin: 0; color: white; }
-/* once a round starts, the band shrinks to the title so the board stays in view */
-main:has(#setup[hidden]) .game-art { display: none; }
-.panel { padding: clamp(16px, 3vw, 24px); border-radius: 1rem; background: var(--surface); }
+.game-hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 1rem; padding-bottom: .75rem; border-bottom: 3px solid var(--accent); }
+.game-hero img { grid-area: 1 / 2 / 3 / 3; width: 8.5rem; height: auto; }
+.game-hero .back { justify-self: start; justify-content: start; font-weight: 700; text-decoration: none; }
+.game-hero h1 { margin: 0; }
+/* once a round starts, only the title stays so the board is in view */
+main:has(#setup[hidden]) .game-hero img { display: none; }
+main:has(#setup[hidden]) .game-hero { padding-bottom: 0; }
+main:has(#setup[hidden]) .game-hero h1 { font-size: 1.25rem; }
+.panel { padding-block: 1.25rem; }
+#result .stats > :first-child :is(dd, strong) { color: var(--pen); font: 400 2.2rem/1 "Score Pen", "Gothic A1", sans-serif; }
 #countdown { text-align: center; }
 #count { margin-block: 1rem; font-size: 4rem; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; }
 #setup form > button.primary[type="submit"] { min-block-size: 56px; margin-top: .5rem; font-size: 1.15rem; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
-.cat-speed { --ride: var(--sky); }
-.cat-memory { --ride: var(--violet); }
-.cat-focus { --ride: var(--tangerine); }
-.cat-math { --ride: var(--lime); }
-.game-card { display: grid; grid-template-rows: 8.5rem auto auto auto; padding: 0 1rem 1rem; border-radius: 1rem; background: var(--card); color: white; text-decoration: none; transition: transform .15s; }
-.game-card .game-art { --tile: .9rem; place-self: center; }
-.game-card .name { font-weight: 800; font-size: 1.05rem; }
-.game-card .record { font-size: .85rem; color: rgb(255 255 255 / .65); font-variant-numeric: tabular-nums; }
-.game-card .go { margin-top: .6rem; font-size: .9rem; font-weight: 700; color: var(--ride); }
-@media (hover: hover) { .game-card:hover { transform: translateY(-2px); } }
-.card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .75rem; }
+/* a score written in red pen with a hand-drawn ring round it */
+.score-mark { flex: none; display: inline-grid; place-items: center; min-width: 6.5rem; min-height: 3.25rem; padding: .15rem .9rem 0; background: url("../scenes/ring.svg") center / 100% 100% no-repeat; color: var(--pen); font: 400 1.9rem/1 "Score Pen", cursive; white-space: nowrap; }
+.score-mark.none { background: none; color: var(--accent); font: 700 .95rem/1.3 "Gothic A1", sans-serif; }
+.game-row { display: flex; align-items: center; gap: .75rem; min-height: 5.5rem; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }
+.game-row img { flex: none; width: 6rem; height: 3.75rem; }
+.game-row .name { flex: 1; min-width: 0; font-size: 1.05rem; font-weight: 800; line-height: 1.3; }
+@media (hover: hover) { .game-row:hover { background: var(--bg); } }
+.game-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2.5rem; border-top: 3px solid var(--accent); }
+@media (max-width: 760px) { .game-rows { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 600px) {
-  .game-hero { --tile: .7rem; padding: .25rem 1rem 1rem; }
-  /* boards need the width for 48px cells */
-  #play.panel { padding: 10px; }
-  .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .card-grid .game-card { grid-template-rows: 7rem auto auto auto; }
+  main:has(.game-hero) { padding-top: .5rem; }
+  .game-hero { padding-bottom: .5rem; }
+  .game-hero img { width: 6.5rem; }
+  .panel { padding-top: 1rem; }
 }

@@ -19,14 +19,14 @@
     .stats strong { display: block; font-size: 1.45rem; }
     #history { list-style: none; padding: 0; }
     #history li { display: grid; grid-template-columns: 1fr auto; gap: .5rem; align-items: center; }
-    .bar { height: .65rem; border-radius: .3rem; background: var(--accent); }
+    .bar { height: .65rem; background: var(--accent); }
     @media (max-width: 600px) { #result .actions { flex-direction: column; } }
 
     .slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(48px, 1fr)); gap: 4px; margin-block: .5rem; }
     .deck { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 2px; }
-    .card { display: flex; align-items: center; justify-content: center; flex-direction: column; min-height: 48px; padding: 0; color: var(--ink); background: var(--bg); border: 1px solid currentColor; border-radius: .3rem; font-weight: bold; line-height: 1.1; }
+    .card { display: flex; align-items: center; justify-content: center; flex-direction: column; min-height: 48px; padding: 0; color: var(--ink); background: var(--bg); border: 1px solid currentColor; font-weight: bold; line-height: 1.1; }
     .deck .card { min-width: 0; font-size: clamp(.75rem, 3vw, 1rem); }
-    .warm { color: #E8590C; }
+    .warm { color: var(--pen); }
     .card:disabled { opacity: .45; }
     .wrong { text-decoration: underline; }
     .large-picker { margin-top: .5rem; }
@@ -47,9 +47,9 @@
     </div>
   </header>
   <main class="shell">
-    <header class="game-hero" style="--ride: var(--violet)">
+    <header class="game-hero">
       <a class="touch-link back" href="../games.html">← 게임 목록</a>
-      <div class="game-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <img src="../assets/scenes/cardmemory.svg" alt="" width="136" height="85">
       <h1>트럼프 카드 암기</h1>
     </header>
     <p id="memory" role="status" hidden>이 기록은 창을 닫으면 사라져요.</p>

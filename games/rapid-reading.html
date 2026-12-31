@@ -19,9 +19,9 @@
     .stats strong { display: block; font-size: 1.45rem; }
     #history { list-style: none; padding: 0; }
     #history li { display: grid; grid-template-columns: 1fr auto; gap: .5rem; align-items: center; }
-    .bar { height: .65rem; border-radius: .3rem; background: var(--accent); }
+    .bar { height: .65rem; background: var(--accent); }
     @media (max-width: 600px) { #result .actions { flex-direction: column; } }
-    .stimulus { display: grid; place-items: center; min-height: 14rem; padding: .5rem; background: var(--bg); border-radius: .55rem; text-align: center; overflow-wrap: anywhere; font-weight: bold; font-size: clamp(2rem, 9vw, 3rem); }
+    .stimulus { display: grid; place-items: center; min-height: 14rem; padding: .5rem; background: var(--bg); text-align: center; overflow-wrap: anywhere; font-weight: bold; font-size: clamp(2rem, 9vw, 3rem); }
     #choices button { justify-content: start; text-align: start; }
     #review section { padding-block: 1rem; border-top: 1px solid var(--line); }
     #review h3 { margin: 0 0 .5rem; }
@@ -44,9 +44,9 @@
     </div>
   </header>
   <main class="shell">
-    <header class="game-hero" style="--ride: var(--sky)">
+    <header class="game-hero">
       <a class="touch-link back" href="../games.html">← 게임 목록</a>
-      <div class="game-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <img src="../assets/scenes/rapidreading.svg" alt="" width="136" height="85">
       <h1>고속 순차 제시</h1>
     </header>
     <p id="memory" role="status" hidden>이 기록은 창을 닫으면 사라져요.</p>
