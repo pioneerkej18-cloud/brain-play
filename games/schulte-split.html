@@ -10,7 +10,6 @@
     main { padding-block: 1rem 1.75rem; }
     h1, h2, p { margin-block: 0 .65rem; }
     h1 { font-size: clamp(1.65rem, 6vw, 2.5rem); }
-    .panel { padding: 10px; background: var(--surface); border-radius: .85rem; }
     form, .stack { display: grid; gap: .5rem; }
     form label { min-height: 48px; display: flex; align-items: center; gap: .4rem; }
     select { width: 100%; padding-inline: .45rem; }
@@ -18,7 +17,6 @@
     .actions, .stats { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .75rem; }
     .actions > *, .stats > * { flex: 1 1 auto; }
     .stats strong { display: block; font-size: 1.45rem; }
-    #count { font-size: 2.5rem; font-weight: bold; }
     #history { list-style: none; padding: 0; }
     #history li { display: grid; grid-template-columns: 1fr auto; gap: .5rem; align-items: center; }
     .bar { height: .65rem; border-radius: .3rem; background: var(--accent); }
@@ -82,7 +80,7 @@
       <button id="cancel" type="button">그만두기</button>
     </section>
     <section id="play" class="panel" aria-labelledby="play-title" hidden>
-      <h2 id="play-title" tabindex="-1">게임 진행</h2>
+      <h2 id="play-title" class="visually-hidden" tabindex="-1">게임 진행</h2>
       <div id="play-content">
         <div class="stats">
           <div><strong id="clock">0.00초</strong>기록 시간</div>

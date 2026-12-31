@@ -21,7 +21,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-body { margin: 0; line-height: 1.55; }
+body { margin: 0; line-height: 1.55; word-break: keep-all; overflow-wrap: break-word; }
 ::selection { background: color-mix(in srgb, var(--accent) 25%, white); }
 h1, h2, h3 { font-weight: 800; letter-spacing: -.02em; line-height: 1.25; text-wrap: balance; }
 a { color: var(--accent); text-underline-offset: .2em; }
@@ -87,12 +87,16 @@ main.shell:not(.wide) { max-width: 40rem; }
 .game-art { display: grid; grid-template-columns: repeat(5, var(--tile, 1.1rem)); gap: calc(var(--tile, 1.1rem) * .28); }
 .game-art i { aspect-ratio: 1; border-radius: 22%; background: rgb(255 255 255 / .1); }
 .game-art i.on { background: var(--ride); }
-.game-hero { display: grid; justify-items: center; gap: .75rem; margin-block: 1rem; padding: .5rem 1rem 1.5rem; border-radius: 1rem; background: var(--card); color: white; text-align: center; }
-.game-hero .back { justify-self: start; padding-inline: .25rem; color: white; opacity: .8; text-decoration: none; }
+/* like the home feature card: copy left, tile art right, so the start button stays on the first screen */
+.game-hero { --tile: .9rem; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 1rem; margin-block: 0 1rem; padding: .75rem 1.25rem 1.25rem; border-radius: 1rem; background: var(--card); color: white; }
+.game-hero .game-art { grid-area: 1 / 2 / 3 / 3; }
+.game-hero .back { justify-self: start; justify-content: start; color: white; opacity: .8; text-decoration: none; }
 .game-hero h1 { margin: 0; color: white; }
 /* once a round starts, the band shrinks to the title so the board stays in view */
 main:has(#setup[hidden]) .game-art { display: none; }
-main:has(#setup[hidden]) .game-hero { padding-bottom: 1rem; }
+.panel { padding: clamp(16px, 3vw, 24px); border-radius: 1rem; background: var(--surface); }
+#countdown { text-align: center; }
+#count { margin-block: 1rem; font-size: 4rem; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; }
 #setup form > button.primary[type="submit"] { min-block-size: 56px; margin-top: .5rem; font-size: 1.15rem; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
@@ -108,3 +112,10 @@ main:has(#setup[hidden]) .game-hero { padding-bottom: 1rem; }
 .game-card .go { margin-top: .6rem; font-size: .9rem; font-weight: 700; color: var(--ride); }
 @media (hover: hover) { .game-card:hover { transform: translateY(-2px); } }
 .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .75rem; }
+@media (max-width: 600px) {
+  .game-hero { --tile: .7rem; padding: .25rem 1rem 1rem; }
+  /* boards need the width for 48px cells */
+  #play.panel { padding: 10px; }
+  .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .card-grid .game-card { grid-template-rows: 7rem auto auto auto; }
+}

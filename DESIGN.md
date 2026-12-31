@@ -47,9 +47,10 @@ Phone-first. 48px minimum touch targets, a fixed white bottom tab bar under 600p
 ## Components
 
 - **Game card** (`gameCard(game, record)` in `assets/js/cards.js`, `.game-card`): dark card holding the tile art, the name, the record (or "기록 없음") and "시작하기 →" in the type's colour. The whole card is one link.
-- **Card grid** (`.card-grid`): `auto-fill`, 11rem minimum columns. On home the recommended row uses 3 columns on desktop and scrolls sideways on phones.
+- **Card grid** (`.card-grid`): `auto-fill`, 11rem minimum columns; two columns on phones. On home the recommended row uses 3 columns on desktop and scrolls sideways on phones.
 - **Feature card** (home `#today`): a large dark card with today's game, copy on the left and the big tile art on the right; the primary start button.
-- **Game hero** (`.game-hero`): a dark band at the top of every game page with "← 게임 목록", the tile art and the title. It shrinks to the title once a round starts.
+- **Game hero** (`.game-hero`): a dark band at the top of every game page: "← 게임 목록" and the title on the left, the tile art on the right. It stays low so the start button fits the first phone screen, and drops the art once a round starts.
+- **Panel** (`.panel` in common.css): white, 1rem radius, 16–24px padding; `#play` keeps 10px on phones so boards fit 48px cells. Countdown numbers (`#count`) are centred, 4rem.
 - **Group head** (games list): a small solid tile in the type colour, the type name and a one-line description.
 - **Nav**: white pill track; the current page is a white pill with a soft shadow. On phones it becomes the bottom tab bar, with the current page in accent blue.
 - **Buttons**: white with a hairline border; `.primary` is solid accent. The setup start button is 56px tall.

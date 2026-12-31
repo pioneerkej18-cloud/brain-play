@@ -10,7 +10,6 @@
     main { padding-block: 1rem 1.75rem; }
     h1, h2, p { margin-block: 0 .65rem; }
     h1 { font-size: clamp(1.65rem, 6vw, 2.5rem); }
-    .panel { padding: 10px; background: var(--surface); border-radius: .85rem; }
     form, .stack { display: grid; gap: .5rem; }
     form label { min-height: 48px; display: flex; align-items: center; gap: .4rem; }
     select { width: 100%; padding-inline: .45rem; }
@@ -18,13 +17,18 @@
     .actions, .stats { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .75rem; }
     .actions > *, .stats > * { flex: 1 1 auto; }
     .stats strong { display: block; font-size: 1.45rem; }
-    #count { font-size: 2.5rem; font-weight: bold; }
     #history { list-style: none; padding: 0; }
     #history li { display: grid; grid-template-columns: 1fr auto; gap: .5rem; align-items: center; }
     .bar { height: .65rem; border-radius: .3rem; background: var(--accent); }
     @media (max-width: 600px) { #result .actions { flex-direction: column; } }
-    .fixation-preview { text-align: center; font-weight: bold; }
-    .stimulus { display: grid; place-items: center; min-height: 10rem; padding: .5rem; background: var(--bg); border-radius: .55rem; text-align: center; overflow-wrap: anywhere; font-weight: bold; font-size: clamp(1.5rem, 7vw, 2.5rem); }
+    .stimulus { display: grid; place-items: center; min-height: 14rem; padding: .5rem; background: var(--bg); border-radius: .55rem; text-align: center; overflow-wrap: anywhere; font-weight: bold; font-size: clamp(2rem, 9vw, 3rem); }
+    #choices button { justify-content: start; text-align: start; }
+    #review section { padding-block: 1rem; border-top: 1px solid var(--line); }
+    #review h3 { margin: 0 0 .5rem; }
+    #review p { margin: 0; }
+    #review p + .prompt { margin-top: 1rem; }
+    #review .prompt { font-weight: 700; }
+    #review .evidence { color: var(--muted); font-size: .9rem; }
   </style>
 </head>
 <body>
@@ -51,7 +55,6 @@
       <p id="description"></p>
       <p>시작 전 가운데 점을 바라봐요. 글이 끝나면 보기 3개 중 하나를 골라요. 키보드 1, 2, 3으로도 답할 수 있어요. 한 판에 글 3편을 읽어요.</p>
       <p id="tip"></p>
-      <p class="fixation-preview" aria-label="가운데 응시점">●</p>
       <form id="settings">
         <label for="level">난이도</label>
         <select id="level"></select>
@@ -65,7 +68,7 @@
       <button id="cancel" type="button">그만두기</button>
     </section>
     <section id="play" class="panel" aria-labelledby="play-title" hidden>
-      <h2 id="play-title" tabindex="-1">게임 진행</h2>
+      <h2 id="play-title" class="visually-hidden" tabindex="-1">게임 진행</h2>
       <p id="round"></p>
       <div id="stimulus" class="stimulus" aria-label="읽기 제시 영역"></div>
       <div id="quiz" hidden>
@@ -315,10 +318,17 @@
           heading.textContent = title;
           group.append(heading);
           for (const row of answers.slice(index * 2, index * 2 + 2)) {
-            const line = document.createElement('p');
-            line.textContent = (row.picked === row.correct ? '✓ ' : '✗ ') + row.prompt +
-              ' 내 답 ' + row.picked + ' · 정답 ' + row.correct + ' · 근거 “' + row.evidence + '”';
-            group.append(line);
+            const right = row.picked === row.correct;
+            for (const [name, text] of [
+              ['prompt', row.prompt],
+              ['picked', (right ? '✓ 맞았어요 · ' : '✗ 틀렸어요 · ') + row.picked + (right ? '' : ' → 정답 ' + row.correct)],
+              ['evidence', '“' + row.evidence + '”']
+            ]) {
+              const line = document.createElement('p');
+              line.className = name;
+              line.textContent = text;
+              group.append(line);
+            }
           }
           return group;
         }));

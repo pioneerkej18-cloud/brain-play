@@ -5,5 +5,20 @@
       "maxFindings": 5,
       "maxChars": 8000
     }
+  },
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "organic-clip-path",
+        "value": "*",
+        "files": [
+          "games/memory-flash.html"
+        ],
+        "createdAt": "2026-12-31T03:08:14.342Z",
+        "reason": "Claude: the 10-point polygon is a geometric five-pointed star used as a game stimulus, not an organic contour"
+      }
+    ]
   }
 }
